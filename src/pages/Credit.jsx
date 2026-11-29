@@ -14,7 +14,7 @@ export default function Credit() {
       <PageTitle title={["কৃষি ক্রেডিট", "Krishi credit"]} sub={["AI ক্রেডিট স্কোর ও জামানতবিহীন ক্ষুদ্রঋণ", "AI credit score and collateral-free micro-loans"]}><CreditArt className="hidden h-24 w-auto sm:block" /></PageTitle>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card p-6 text-center">
-          <div className="text-sm text-slate-500">{t("আপনার কৃষি দিশারী স্কোর", "Your Krishi Dishari score")}</div>
+          <div className="text-sm text-slate-500">{t("আপনার কৃষি বন্ধু স্কোর", "Your Krishi Bondhu score")}</div>
           <div className="relative mx-auto mt-4 h-40 w-40">
             <svg viewBox="0 0 36 36" className="h-40 w-40 -rotate-90">
               <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" strokeWidth="3" />

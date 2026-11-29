@@ -41,7 +41,7 @@ export default function Buyer() {
                 <CheckCircle2 className="mx-auto text-leaf-600" size={48} />
                 <h3 className="mt-2 text-xl font-bold">{t("অর্ডার দেওয়া হয়েছে!", "Order placed!")}</h3>
                 <p className="text-sm text-slate-500">{t(`${item.farmer[0]} আপনার অর্ডার পেয়েছেন। কালেকশন হাব থেকে কোল্ড ভ্যানে ডেলিভারি হবে।`, `${item.farmer[1]} has your order. It will be delivered by cold van from the collection hub.`)}</p>
-                <Link to="/buyer/track/KD-2481" className="btn-primary mt-4 w-full">{t("ডেলিভারি ট্র্যাক করুন", "Track delivery")}</Link>
+                <Link to="/buyer/track/KB-2481" className="btn-primary mt-4 w-full">{t("ডেলিভারি ট্র্যাক করুন", "Track delivery")}</Link>
               </div>
             ) : (
               <>

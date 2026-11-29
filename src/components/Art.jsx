@@ -94,7 +94,7 @@ export function MarketArt({ className = "" }) {
       <g transform="translate(30 14)"><rect width="26" height="26" rx="3" fill="#b9861a" /><circle cx="8" cy="6" r="6" fill="#e53935" /><circle cx="18" cy="5" r="6" fill="#e53935" /></g>
       <g transform="translate(60 18)"><rect width="26" height="22" rx="3" fill="#b9861a" /><ellipse cx="8" cy="3" rx="7" ry="5" fill="#6d28d9" /><ellipse cx="19" cy="3" rx="7" ry="5" fill="#6d28d9" /></g>
       <g transform="translate(90 20)"><rect width="24" height="20" rx="3" fill="#b9861a" /><path d="M4 2 q8 -10 16 0" fill="#3f9142" /></g>
-      <text x="70" y="76" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">KD</text>
+      <text x="70" y="76" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">KB</text>
     </svg>
   );
 }

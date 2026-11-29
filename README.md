@@ -1,4 +1,4 @@
-# Krishi Dishari (কৃষি দিশারী)
+# Krishi Bondhu (কৃষি বন্ধু)
 
 **Aethermind 2026 · Agrotech (2.1) · UN SDG Target 2.3**
 
@@ -20,7 +20,7 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/login` | Phone + OTP login with role choice (farmer, buyer, lender) |
 | `#/app` | Farmer dashboard: income, buyer requests, weather alert, orders, credit, crop doctor |
 | `#/app/market` | Sell produce, buyer requests, browse listings, my orders |
-| `#/app/track/KD-2481` | Delivery tracking |
+| `#/app/track/KB-2481` | Delivery tracking |
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
 | `#/app/doctor` | Upload a photo or try a sample, then see the diagnosis and treatment |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |

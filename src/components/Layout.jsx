@@ -17,7 +17,7 @@ export function Logo({ light }) {
   return (
     <Link to="/" className="flex items-center gap-2">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf-600 text-paddy-100"><Sprout size={20} /></span>
-      <span className={`text-lg font-bold leading-none ${light ? "text-white" : "text-leaf-900"}`}>{t("কৃষি দিশারী", "Krishi Dishari")}</span>
+      <span className={`text-lg font-bold leading-none ${light ? "text-white" : "text-leaf-900"}`}>{t("কৃষি বন্ধু", "Krishi Bondhu")}</span>
     </Link>
   );
 }

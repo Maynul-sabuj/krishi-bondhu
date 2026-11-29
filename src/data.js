@@ -52,8 +52,8 @@ export const buyerRequests = [
 ];
 
 export const orders = [
-  { id: "KD-2481", crop: ["টমেটো ২০০ কেজি", "Tomato 200 kg"], buyer: ["স্বপ্ন সুপারশপ, খুলনা", "Shwapno Supershop, Khulna"], amount: 5200, status: 2 },
-  { id: "KD-2475", crop: ["বেগুন ৮০ কেজি", "Brinjal 80 kg"], buyer: ["মায়ের দোয়া স্টোর", "Mayer Doa Store"], amount: 2480, status: 4 },
+  { id: "KB-2481", crop: ["টমেটো ২০০ কেজি", "Tomato 200 kg"], buyer: ["স্বপ্ন সুপারশপ, খুলনা", "Shwapno Supershop, Khulna"], amount: 5200, status: 2 },
+  { id: "KB-2475", crop: ["বেগুন ৮০ কেজি", "Brinjal 80 kg"], buyer: ["মায়ের দোয়া স্টোর", "Mayer Doa Store"], amount: 2480, status: 4 },
 ];
 
 export const trackSteps = [

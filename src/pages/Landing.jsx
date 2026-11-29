@@ -47,8 +47,8 @@ export default function Landing() {
               <span className="text-paddy-400">{t("এক অ্যাপে।", "One app.")}</span>
             </h1>
             <p className="mt-4 text-lg text-leaf-100">{t(
-              "কৃষি দিশারী বাংলাদেশের ক্ষুদ্র কৃষকদের সরাসরি ক্রেতার সাথে যুক্ত করে, তাদের বিক্রিকে জামানতবিহীন ঋণের ক্রেডিট স্কোরে রূপ দেয়, আর মোবাইলের ছবি থেকে অসুস্থ ফসল শনাক্ত করে, সবই বাংলায়।",
-              "Krishi Dishari connects Bangladesh's small farmers straight to buyers, turns their sales into a credit score for collateral-free loans, and diagnoses sick crops from a phone photo, all in Bangla.")}</p>
+              "কৃষি বন্ধু বাংলাদেশের ক্ষুদ্র কৃষকদের সরাসরি ক্রেতার সাথে যুক্ত করে, তাদের বিক্রিকে জামানতবিহীন ঋণের ক্রেডিট স্কোরে রূপ দেয়, আর মোবাইলের ছবি থেকে অসুস্থ ফসল শনাক্ত করে, সবই বাংলায়।",
+              "Krishi Bondhu connects Bangladesh's small farmers straight to buyers, turns their sales into a credit score for collateral-free loans, and diagnoses sick crops from a phone photo, all in Bangla.")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/app" className="btn bg-paddy-400 text-leaf-900 hover:bg-paddy-600">{t("কৃষক হিসেবে দেখুন", "See farmer view")} <ArrowRight size={18} /></Link>
               <Link to="/buyer" className="btn border border-white/40 text-white hover:bg-white/10">{t("ক্রেতা হিসেবে দেখুন", "See buyer view")}</Link>
@@ -61,7 +61,7 @@ export default function Landing() {
                 <div className="mb-1 flex justify-between text-sm"><span>{t(p.crop)}</span><span className="font-semibold text-leaf-700">+{Math.round((p.direct / p.middleman - 1) * 100)}%</span></div>
                 <div className="space-y-1">
                   <Bar w={(p.middleman / p.city) * 100} c="bg-slate-300" label={`${t("ফড়িয়া", "Middleman")} ${tk(p.middleman)}`} />
-                  <Bar w={(p.direct / p.city) * 100} c="bg-leaf-500" label={`${t("কৃষি দিশারী", "Krishi Dishari")} ${tk(p.direct)}`} />
+                  <Bar w={(p.direct / p.city) * 100} c="bg-leaf-500" label={`${t("কৃষি বন্ধু", "Krishi Bondhu")} ${tk(p.direct)}`} />
                 </div>
               </div>
             ))}
@@ -114,7 +114,7 @@ export default function Landing() {
           <Link to="/app/impact" className="btn bg-paddy-400 text-leaf-900">{t("SDG 2.3 প্রভাব ও বিজনেস মডেল", "SDG 2.3 impact and business model")} <ArrowRight size={18} /></Link>
         </div>
       </section>
-      <footer className="py-6 text-center text-xs text-slate-400">© 2026 Krishi Dishari · Aethermind 2026 Round 1 prototype · MIT licence</footer>
+      <footer className="py-6 text-center text-xs text-slate-400">© 2026 Krishi Bondhu · Aethermind 2026 Round 1 prototype · MIT licence</footer>
     </div>
   );
 }
