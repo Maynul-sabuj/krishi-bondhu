@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hind Siliguri", "Inter", system-ui, sans-serif;
+  --color-leaf-50: #f1f8ef;
+  --color-leaf-100: #dcefd6;
+  --color-leaf-200: #b9dfae;
+  --color-leaf-500: #3f9142;
+  --color-leaf-600: #2f7634;
+  --color-leaf-700: #255d2a;
+  --color-leaf-900: #15361a;
+  --color-paddy-100: #fbf3d9;
+  --color-paddy-400: #e7b63c;
+  --color-paddy-600: #b9861a;
+  --color-soil-700: #5b3b22;
+}
+
+body {
+  @apply text-slate-800 antialiased;
+  background:
+    radial-gradient(1200px 600px at 100% -10%, #fbf3d9 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #dcefd6 0%, transparent 60%),
+    linear-gradient(180deg, #f7fbf4 0%, #eef6ea 100%);
+  min-height: 100vh;
+}
+@utility card { @apply bg-white rounded-2xl border border-slate-200/80 shadow-sm; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition; }
+@utility btn-primary { @apply btn bg-leaf-600 text-white hover:bg-leaf-700; }
+@utility btn-ghost { @apply btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@keyframes scan { 0% { top: 0 } 100% { top: 100% } }
+.scanline { animation: scan 1.2s ease-in-out infinite alternate; }
+
+@keyframes drift { from { transform: translateX(-40px) } to { transform: translateX(40px) } }
+.drift { animation: drift 18s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: skewX(-2deg) } to { transform: skewX(2deg) } }
+.sway { animation: sway 3.5s ease-in-out infinite alternate; transform-origin: bottom; }
+@keyframes scansvg { from { transform: translateY(-28px) } to { transform: translateY(40px) } }
+.scanline-svg { animation: scansvg 1.6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .drift, .sway, .scanline-svg, .scanline { animation: none; } }
+
+.hero-sky { background: linear-gradient(180deg, #0f2e16 0%, #1d4a23 30%, #3f7f3e 58%, #c9b45a 82%, #f3d98a 100%); }
+.scene-fade { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%); mask-image: linear-gradient(to bottom, transparent 0%, #000 30%); }

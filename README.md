@@ -1,0 +1,52 @@
+# Krishi Dishari (কৃষি দিশারী)
+
+**Aethermind 2026 · Agrotech (2.1) · UN SDG Target 2.3**
+
+A farmer-first platform for Bangladesh's small farmers, combining three solutions that feed each other:
+
+1. **Direct market (সরাসরি বাজার).** Farmers sell straight to supershops, mudi dokans and restaurants with an AI fair-price suggestion, escrow payment via bKash and local cold-van delivery tracking.
+2. **Krishi credit (কৃষি ক্রেডিট).** An explainable AI credit score built from platform sales history, mobile-money patterns, yield forecast and weather risk unlocks collateral-free, input-linked micro-loans from partner MFIs.
+3. **Crop doctor (ফসল ডাক্তার).** A photo of a sick plant gives a disease diagnosis, a Bangla treatment plan with correct dosage, and a link to local DAE experts, cutting chemical overuse.
+
+> **Round 1 status:** this repository contains **only the static frontend prototype and documentation**, as required by rulebook sections 3.2 and 5.3. All data is sample data. No backend, database, API integration or AI model exists yet; these will be written during the Dec 11–20 build window.
+
+## Language
+A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
+
+## Screens
+| Route | Screen |
+|---|---|
+| `#/` | Landing: problem, solution, how it works |
+| `#/login` | Phone + OTP login with role choice (farmer, buyer, lender) |
+| `#/app` | Farmer dashboard: income, buyer requests, weather alert, orders, credit, crop doctor |
+| `#/app/market` | Sell produce, buyer requests, browse listings, my orders |
+| `#/app/track/KD-2481` | Delivery tracking |
+| `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
+| `#/app/doctor` | Upload a photo or try a sample, then see the diagnosis and treatment |
+| `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
+| `#/buyer` | Buyer view: browse farm listings and place an order |
+
+## Run locally
+```bash
+npm install
+npm run fetch-photos   # downloads the farm photos into public/photos (needs internet)
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/
+```
+
+## Deploy
+- **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
+- **Netlify / Vercel:** import the repo; build command `npm run build`, output directory `dist`.
+
+## Tech
+React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons, Hind Siliguri font (Google Fonts).
+
+## AI and third-party tool disclosure (rulebook 7.2)
+- The frontend prototype code was written with help from **Claude (Anthropic)**, an AI coding assistant.
+- Sample data (prices, names, diagnoses) is illustrative and was drafted with AI help; it is not real user data.
+- Open-source libraries: React, Vite, Tailwind CSS, React Router, lucide-react. Font: Hind Siliguri (OFL).
+- Photos: free-to-use images from Pexels under the [Pexels licence](https://www.pexels.com/license/), by Shardar Tarikul Islam, Shuvrasankha Paul, Musaddek Sayek, K, Nirjon Nakib and Simon Reza (see `src/photos.js`). They are real photographs, not AI-generated.
+- Fallback illustrations are original hand-coded SVG (src/components/Art.jsx); emoji stand in for product photos. No AI-generated images are included.
+
+## Licence
+MIT, see [LICENSE](LICENSE).

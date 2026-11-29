@@ -1,0 +1,91 @@
+import { Link } from "react-router-dom";
+import { CloudRain, Sun, AlertTriangle, ArrowRight, Store, Landmark, ScanLine, Truck } from "lucide-react";
+import { dashboardStats, weather, buyerRequests, orders, credit, trackSteps } from "../data";
+import { useLang } from "../i18n";
+import { PhotoBg } from "../components/Photo";
+import { farmer } from "../data";
+
+export default function Dashboard() {
+  const { t, n, tk } = useLang();
+  const val = (v) => (v.tk !== undefined ? tk(v.tk) : `${n(v.num)}${v.unit ? (v.unit[0] === "%" ? "%" : " " + t(v.unit)) : ""}`);
+  return (
+    <>
+      <div className="hero-sky relative mb-6 overflow-hidden rounded-3xl text-white shadow-lg">
+        <PhotoBg name="paddy" sceneClass="h-40 md:h-48" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4 p-6 pb-36 md:p-8 md:pb-40">
+          <div>
+            <div className="text-sm text-leaf-100">{t("শুভ বিকাল", "Good afternoon")}, {t(farmer.name)} 👋</div>
+            <h1 className="text-3xl font-bold drop-shadow md:text-4xl">{t("আমার খামার", "My farm")}</h1>
+            <div className="mt-1 text-sm text-leaf-100">{t(farmer.village)} · {n(farmer.land)} {t("একর", "acres")} · {t("ধান, টমেটো, বেগুন", "Rice, tomato, brinjal")}</div>
+          </div>
+          <Link to="/app/market" className="btn bg-paddy-400 text-leaf-900 hover:bg-paddy-600"><Store size={18} /> {t("নতুন ফসল তালিকা", "New crop listing")}</Link>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {dashboardStats.map((s) => (
+          <div key={s.label[1]} className="card p-5">
+            <div className="text-sm text-slate-500">{t(s.label)}</div>
+            <div className="mt-1 text-2xl font-bold text-leaf-900">{val(s.value)}</div>
+            <div className="mt-1 text-xs font-semibold text-leaf-600">{t(s.delta)}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-paddy-400 bg-paddy-100 p-4">
+        <AlertTriangle className="mt-0.5 shrink-0 text-paddy-600" />
+        <div><b>{t("AI আবহাওয়া সতর্কতা", "AI weather alert")}</b><p className="text-sm text-soil-700">{t(weather.alert)}</p></div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="card p-5 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">{t("কাছের ক্রেতাদের চাহিদা", "Buyer requests near you")}</h2><Link to="/app/market" className="text-sm font-semibold text-leaf-700">{t("সব দেখুন", "See all")}</Link></div>
+          <div className="divide-y">
+            {buyerRequests.map((r) => (
+              <div key={r.buyer[1]} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><div className="font-semibold">{t(r.need)}</div><div className="text-sm text-slate-500">{t(r.buyer)} · {t(r.type)}</div></div>
+                <div className="text-right"><div className="font-bold text-leaf-700">{tk(r.price)}/{t("কেজি", "kg")}</div><div className="text-xs text-slate-500">{t("ডেলিভারি", "Delivery")} {t(r.by)}</div></div>
+                <button className="btn-ghost py-1.5 text-sm">{t("অফার দিন", "Make offer")}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <h2 className="mb-3 font-bold">{t("৭ দিনের আবহাওয়া", "7-day weather")}</h2>
+          <div className="mb-3 flex items-center gap-3"><Sun className="text-paddy-400" size={36} /><div><div className="text-3xl font-bold">{n(weather.today.temp)}°</div><div className="text-sm text-slate-500">{t(weather.today.cond)} · {t("বৃষ্টি", "rain")} {n(weather.today.rain)}%</div></div></div>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs">
+            {weather.days.map((d) => (
+              <div key={d.d[1]} className={`rounded-lg p-1.5 ${d.r > 60 ? "bg-blue-50 text-blue-700" : "bg-slate-50"}`}>
+                <div>{t(d.d)}</div>{d.r > 40 ? <CloudRain size={16} className="mx-auto my-1" /> : <Sun size={16} className="mx-auto my-1 text-paddy-400" />}<div className="font-semibold">{n(d.t)}°</div><div>{n(d.r)}%</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="card p-5">
+          <div className="flex items-center gap-2 font-bold"><Truck size={18} className="text-leaf-600" /> {t("চলমান অর্ডার", "Active orders")}</div>
+          {orders.map((o) => (
+            <Link to={`/app/track/${o.id}`} key={o.id} className="mt-3 block rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+              <div className="flex justify-between gap-2 text-sm"><b>{o.id}</b><span className={`chip ${o.status >= 4 ? "bg-leaf-100 text-leaf-700" : "bg-blue-50 text-blue-700"}`}>{t(trackSteps[o.status].t)}</span></div>
+              <div className="mt-1 text-sm">{t(o.crop)} → {t(o.buyer)}</div><div className="text-sm font-semibold">{tk(o.amount)}</div>
+            </Link>
+          ))}
+        </div>
+        <Link to="/app/credit" className="card p-5 hover:shadow-md">
+          <div className="flex items-center gap-2 font-bold"><Landmark size={18} className="text-leaf-600" /> {t("কৃষি ক্রেডিট স্কোর", "Krishi credit score")}</div>
+          <div className="mt-4 text-5xl font-bold text-leaf-700">{n(credit.score)}</div>
+          <div className="text-sm text-slate-500">{t(credit.band)} · {t(`আপনি সর্বোচ্চ ${tk(credit.maxLoan)} ঋণের যোগ্য`, `Eligible for up to ${tk(credit.maxLoan)}`)}</div>
+          <span className="mt-4 inline-flex items-center gap-1 font-semibold text-leaf-700">{t("ঋণ অফার দেখুন", "See loan offers")} <ArrowRight size={16} /></span>
+        </Link>
+        <Link to="/app/doctor" className="card bg-leaf-700 p-5 text-white hover:shadow-md">
+          <div className="flex items-center gap-2 font-bold"><ScanLine size={18} /> {t("ফসল ডাক্তার", "Crop doctor")}</div>
+          <p className="mt-3 text-leaf-100">{t("গাছে দাগ বা পোকা দেখছেন? ছবি তুলুন, ১০ সেকেন্ডে রোগ ও বাংলায় চিকিৎসা জানুন।", "Spots or pests on your plants? Take a photo and get the disease and treatment in 10 seconds.")}</p>
+          <span className="btn mt-4 bg-paddy-400 text-leaf-900">{t("ছবি স্ক্যান করুন", "Scan a photo")}</span>
+        </Link>
+      </div>
+    </>
+  );
+}

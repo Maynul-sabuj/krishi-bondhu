@@ -1,0 +1,72 @@
+import { NavLink, Outlet, Link } from "react-router-dom";
+import { useState } from "react";
+import { LayoutDashboard, Store, Landmark, ScanLine, Target, Menu, X, Sprout, Bell } from "lucide-react";
+import { farmer } from "../data";
+import { useLang, LangToggle } from "../i18n";
+
+const nav = [
+  { to: "/app", label: ["ড্যাশবোর্ড", "Dashboard"], icon: LayoutDashboard, end: true },
+  { to: "/app/market", label: ["সরাসরি বাজার", "Direct market"], icon: Store },
+  { to: "/app/credit", label: ["কৃষি ক্রেডিট", "Credit & loans"], icon: Landmark },
+  { to: "/app/doctor", label: ["ফসল ডাক্তার", "Crop doctor"], icon: ScanLine },
+  { to: "/app/impact", label: ["SDG প্রভাব", "SDG 2.3 impact"], icon: Target },
+];
+
+export function Logo({ light }) {
+  const { t } = useLang();
+  return (
+    <Link to="/" className="flex items-center gap-2">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf-600 text-paddy-100"><Sprout size={20} /></span>
+      <span className={`text-lg font-bold leading-none ${light ? "text-white" : "text-leaf-900"}`}>{t("কৃষি দিশারী", "Krishi Dishari")}</span>
+    </Link>
+  );
+}
+
+export default function Layout() {
+  const [open, setOpen] = useState(false);
+  const { t } = useLang();
+  return (
+    <div className="min-h-screen">
+      <div className="flex">
+        <aside className={`fixed inset-y-0 left-0 z-30 w-64 transform bg-gradient-to-b from-leaf-900 via-leaf-900 to-leaf-700 p-5 text-white transition md:relative md:translate-x-0 md:self-stretch ${open ? "translate-x-0" : "-translate-x-full"}`}>
+          <div className="flex items-center justify-between"><Logo light /><button className="md:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X /></button></div>
+          <nav className="mt-8 space-y-1">
+            {nav.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
+                className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 ${isActive ? "bg-leaf-600 text-white" : "text-leaf-100 hover:bg-white/10"}`}>
+                <Icon size={18} /><span>{t(label)}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="absolute bottom-5 left-5 right-5 rounded-xl bg-white/10 p-3 text-sm">
+            <div className="font-semibold">{t(farmer.name)}</div>
+            <div className="text-xs text-leaf-100">{t(farmer.village)}</div>
+          </div>
+        </aside>
+        {open && <div className="fixed inset-0 z-20 bg-black/30 md:hidden" onClick={() => setOpen(false)} />}
+        <main className="min-w-0 flex-1">
+          <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-leaf-100 bg-white/80 px-4 py-3 backdrop-blur md:px-8">
+            <button className="md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
+            <div className="hidden text-sm text-slate-500 md:block">{t("আসসালামু আলাইকুম", "Welcome")}, <b className="text-slate-800">{t(farmer.name)}</b></div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <LangToggle />
+              <span className="chip hidden bg-leaf-100 text-leaf-700 sm:inline-flex">{t("কৃষক", "Farmer")}</span>
+              <button className="relative rounded-full p-2 hover:bg-slate-100" aria-label="Notifications"><Bell size={18} /><span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" /></button>
+            </div>
+          </header>
+          <div className="mx-auto max-w-6xl p-4 md:p-8"><Outlet /></div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function PageTitle({ title, sub, children }) {
+  const { t } = useLang();
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div><h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t(title)}</h1>{sub && <p className="text-slate-500">{t(sub)}</p>}</div>
+      {children}
+    </div>
+  );
+}
