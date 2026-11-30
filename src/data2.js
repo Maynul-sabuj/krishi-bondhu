@@ -59,8 +59,8 @@ export const expertList = [
 // Scripted assistant answers for the mockup. Matched by keyword; the real AI is built from Dec 11.
 export const assistantQA = [
   { keys: ["ধান", "দাগ", "rice", "spot", "blast"], q: ["🌾 ধানের পাতায় দাগ", "🌾 Spots on rice leaves"], a: [
-    "চোখের মত ধূসর দাগ হলে এটা সম্ভবত **ব্লাস্ট রোগ**।\n\n১. ইউরিয়া সার আপাতত বন্ধ রাখুন\n২. ট্রাইসাইক্লাজোল ৭৫ WP, প্রতি লিটারে ০.৮ গ্রাম, বিকালে স্প্রে করুন\n৩. জমিতে ২–৩ সেমি পানি রাখুন\n\nনিশ্চিত হতে **ফসল ডাক্তার**-এ পাতার ছবি দিন।",
-    "Eye-shaped grey spots usually mean **rice blast**.\n\n1. Pause urea for now\n2. Spray Tricyclazole 75 WP, 0.8 g per litre, in the afternoon\n3. Keep 2–3 cm of water in the field\n\nTo confirm, send a leaf photo to the **Crop doctor**."] },
+    "চোখের মত ধূসর দাগ হলে এটা সম্ভবত **ব্লাস্ট রোগ**।\n\n১. ইউরিয়া সার আপাতত বন্ধ রাখুন\n২. ট্রাইসাইক্লাজোল ৭৫ WP, প্রতি লিটারে ০.৮ গ্রাম, বিকালে স্প্রে করুন\n৩. জমিতে ২–৩ সেমি পানি রাখুন\n\nনিশ্চিত হতে 📷 বোতাম চেপে পাতার ছবি পাঠান।",
+    "Eye-shaped grey spots usually mean **rice blast**.\n\n1. Pause urea for now\n2. Spray Tricyclazole 75 WP, 0.8 g per litre, in the afternoon\n3. Keep 2–3 cm of water in the field\n\nTo confirm, tap 📷 and send a leaf photo."] },
   { keys: ["টমেটো", "হলুদ", "tomato", "yellow"], q: ["🍅 টমেটো গাছ হলুদ হচ্ছে", "🍅 Tomato leaves turning yellow"], a: [
     "নিচের পাতা থেকে হলুদ হলে সাধারণত **নাইট্রোজেন বা পটাশের ঘাটতি**, আর দাগসহ হলুদ হলে **আর্লি ব্লাইট** হতে পারে।\n\n১. গাছপ্রতি ১০ গ্রাম ইউরিয়া ও ৫ গ্রাম MoP দিন\n২. দাগওয়ালা পাতা তুলে ফেলুন\n৩. ৭ দিনে উন্নতি না হলে ছবি দিয়ে পরীক্ষা করুন",
     "Yellowing from the lower leaves usually means **nitrogen or potash deficiency**; yellow with spots may be **early blight**.\n\n1. Give 10 g urea and 5 g MoP per plant\n2. Remove spotted leaves\n3. If no better in 7 days, scan a photo"] },
@@ -89,4 +89,40 @@ export const profileActivity = [
   { icon: "📷", t: ["টমেটো পাতা স্ক্যান: লেট ব্লাইট", "Scanned tomato leaf: late blight"], ago: ["গতকাল", "Yesterday"] },
   { icon: "🎓", t: ["AWD সেচ কোর্স সম্পন্ন", "Completed the AWD irrigation course"], ago: ["৩ দিন আগে", "3 days ago"] },
   { icon: "💳", t: ["ক্ষুদ্রঋণের শেষ কিস্তি পরিশোধ", "Paid final micro-loan instalment"], ago: ["২ সপ্তাহ আগে", "2 weeks ago"] },
+];
+
+// Labour (worker) dashboard sample data
+export const worker = { name: ["আব্দুল করিম", "Abdul Karim"], place: ["যশোর", "Jashore"], skills: [["ধান রোপণ", "Rice transplanting"], ["সেচ", "Irrigation"], ["স্প্রে", "Spraying"]], wage: 600, rating: 4.8 };
+export const workerJobs = [
+  { id: "J-512", farmer: ["রহিম উদ্দিন", "Rahim Uddin"], place: ["মহেশপুর, ঝিনাইদহ", "Maheshpur, Jhenaidah"], task: ["আমন ধান কাটা", "Aman paddy harvest"], days: 3, start: ["২ ডিসেম্বর", "Dec 2"], km: 6, status: "new" },
+  { id: "J-509", farmer: ["সালমা বেগম", "Salma Begum"], place: ["চৌগাছা, যশোর", "Chaugachha, Jashore"], task: ["বেগুন ক্ষেতে স্প্রে", "Spraying brinjal field"], days: 1, start: ["১ ডিসেম্বর", "Dec 1"], km: 3, status: "new" },
+  { id: "J-503", farmer: ["আবুল কাশেম", "Abul Kashem"], place: ["ঝিকরগাছা, যশোর", "Jhikargachha, Jashore"], task: ["সেচ নালা তৈরি", "Digging irrigation channels"], days: 2, start: ["৫ ডিসেম্বর", "Dec 5"], km: 11, status: "accepted" },
+];
+export const workerWeek = [
+  { d: ["শনি", "Sat"], job: ["সালমা বেগম", "Salma Begum"] }, { d: ["রবি", "Sun"], job: null }, { d: ["সোম", "Mon"], job: ["রহিম উদ্দিন", "Rahim Uddin"] },
+  { d: ["মঙ্গল", "Tue"], job: ["রহিম উদ্দিন", "Rahim Uddin"] }, { d: ["বুধ", "Wed"], job: ["রহিম উদ্দিন", "Rahim Uddin"] }, { d: ["বৃহঃ", "Thu"], job: ["আবুল কাশেম", "Abul Kashem"] }, { d: ["শুক্র", "Fri"], job: null },
+];
+export const workerPayouts = [
+  { who: ["মো. জসিম", "Md. Jashim"], task: ["আলু রোপণ", "Potato planting"], amt: 2400, ago: ["৩ দিন আগে", "3 days ago"] },
+  { who: ["নাসির আহমেদ", "Nasir Ahmed"], task: ["মরিচ ক্ষেতে নিড়ানি", "Weeding chilli field"], amt: 1200, ago: ["৬ দিন আগে", "6 days ago"] },
+  { who: ["রহিম উদ্দিন", "Rahim Uddin"], task: ["সেচ", "Irrigation"], amt: 1800, ago: ["১০ দিন আগে", "10 days ago"] },
+];
+
+// Expert dashboard sample data
+export const expertMe = { name: ["কৃষিবিদ তানজিলা রহমান", "Agriculturist Tanzila Rahman"], role: ["উদ্ভিদ রোগতত্ত্ববিদ", "Plant pathologist"], place: ["ঝিনাইদহ", "Jhenaidah"], rating: 4.9 };
+export const expertRequests = [
+  { id: "C-881", farmer: ["রহিম উদ্দিন", "Rahim Uddin"], place: ["মহেশপুর", "Maheshpur"], crop: ["টমেটো", "Tomato"], emoji: "🍅", mode: "call", when: ["১০ মিনিট আগে", "10 min ago"], ai: ["লেট ব্লাইট · ৯১%", "Late blight · 91%"], text: ["পাতায় বাদামি দাগ, ৩ দিন ধরে বাড়ছে। ম্যানকোজেব দেব কি?", "Brown spots on leaves, spreading for 3 days. Should I use Mancozeb?"], urgent: true },
+  { id: "C-879", farmer: ["করিম মিয়া", "Karim Mia"], place: ["মুন্সীগঞ্জ", "Munshiganj"], crop: ["আলু", "Potato"], emoji: "🥔", mode: "chat", when: ["৩৫ মিনিট আগে", "35 min ago"], ai: ["লেট ব্লাইট · ৭৮%", "Late blight · 78%"], text: ["আলুর পাতা কালো হয়ে কুঁকড়ে যাচ্ছে।", "Potato leaves turning black and curling."], urgent: true },
+  { id: "C-874", farmer: ["নাসির আহমেদ", "Nasir Ahmed"], place: ["শেরপুর, বগুড়া", "Sherpur, Bogura"], crop: ["মরিচ", "Chilli"], emoji: "🌶️", mode: "video", when: ["১ ঘণ্টা আগে", "1 h ago"], ai: ["পাতা কোঁকড়ানো ভাইরাস · ৬৯%", "Leaf curl virus · 69%"], text: ["মরিচ গাছের পাতা কুঁকড়ে যাচ্ছে, ফুল ঝরে পড়ছে।", "Chilli leaves curling and flowers dropping."], urgent: false },
+  { id: "C-866", farmer: ["সালমা বেগম", "Salma Begum"], place: ["চৌগাছা", "Chaugachha"], crop: ["বেগুন", "Brinjal"], emoji: "🍆", mode: "chat", when: ["গতকাল", "Yesterday"], ai: ["ডগা ও ফল ছিদ্রকারী · ৮৪%", "Shoot and fruit borer · 84%"], text: ["ফেরোমন ফাঁদ কতদিন পর পর বদলাব?", "How often should I change the pheromone lure?"], urgent: false, done: true },
+];
+export const expertSchedule = [
+  { time: ["সকাল ১০:০০", "10:00 AM"], what: ["ভিডিও কল · নাসির আহমেদ", "Video call · Nasir Ahmed"] },
+  { time: ["দুপুর ১২:৩০", "12:30 PM"], what: ["মাঠ পরিদর্শন · মহেশপুর ব্লক", "Field visit · Maheshpur block"] },
+  { time: ["বিকাল ৩:০০", "3:00 PM"], what: ["লাইভ ক্লাস: শীতকালীন সবজির রোগ", "Live class: winter vegetable diseases"] },
+];
+export const replyTemplates = [
+  ["ম্যানকোজেব ৮০ WP, প্রতি লিটারে ২ গ্রাম, ৭ দিন পর পর ২ বার স্প্রে করুন। আক্রান্ত পাতা তুলে পুঁতে ফেলুন।", "Spray Mancozeb 80 WP, 2 g per litre, twice, 7 days apart. Remove infected leaves and bury them."],
+  ["আরও কাছ থেকে পাতার উপর ও নিচের দুটি ছবি পাঠান।", "Please send two close-up photos, of the top and underside of a leaf."],
+  ["এটা গুরুতর মনে হচ্ছে, আমি কাল মাঠে আসব।", "This looks serious; I'll visit your field tomorrow."],
 ];

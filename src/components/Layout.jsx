@@ -1,13 +1,13 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import { useState } from "react";
-import { LayoutDashboard, Store, Landmark, ScanLine, Target, Menu, X, Sprout, Bell, Gavel, Users, Warehouse, GraduationCap, UserRound, Bot, MessagesSquare, CircleUser } from "lucide-react";
+import { LayoutDashboard, Store, Landmark, Target, Menu, X, Sprout, Bell, Gavel, Users, Warehouse, GraduationCap, UserRound, Bot, MessagesSquare, CircleUser } from "lucide-react";
 import { farmer } from "../data";
 import { useLang, LangToggle } from "../i18n";
 
 const nav = [
   { group: ["প্রধান", "Main"], items: [
     { to: "/app", label: ["ড্যাশবোর্ড", "Dashboard"], icon: LayoutDashboard, end: true },
-    { to: "/app/assistant", label: ["AI সহকারী", "AI assistant"], icon: Bot },
+    { to: "/app/doctor", label: ["ফসল ডাক্তার ও AI", "Crop doctor & AI"], icon: Bot },
   ] },
   { group: ["বিক্রি", "Sell"], items: [
     { to: "/app/market", label: ["সরাসরি বাজার", "Direct market"], icon: Store },
@@ -19,7 +19,6 @@ const nav = [
     { to: "/app/labour", label: ["শ্রমিক ভাড়া", "Hire labour"], icon: Users },
   ] },
   { group: ["শিখুন ও সাহায্য", "Learn and help"], items: [
-    { to: "/app/doctor", label: ["ফসল ডাক্তার", "Crop doctor"], icon: ScanLine },
     { to: "/app/experts", label: ["বিশেষজ্ঞ", "Experts"], icon: UserRound },
     { to: "/app/learn", label: ["কোর্স", "Courses"], icon: GraduationCap },
     { to: "/app/community", label: ["কমিউনিটি", "Community"], icon: MessagesSquare },
@@ -91,5 +90,15 @@ export function PageTitle({ title, sub, children }) {
       <div><h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t(title)}</h1>{sub && <p className="text-slate-500">{t(sub)}</p>}</div>
       {children}
     </div>
+  );
+}
+
+export function RoleHeader({ chip, chipCls = "bg-blue-50 text-blue-700" }) {
+  const { t } = useLang();
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-3">
+      <Logo />
+      <div className="flex flex-wrap items-center gap-3"><LangToggle /><span className={`chip ${chipCls}`}>{t(chip)}</span><Link to="/login" className="text-sm font-semibold text-leaf-700">{t("লগআউট", "Log out")}</Link></div>
+    </header>
   );
 }

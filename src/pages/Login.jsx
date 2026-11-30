@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Tractor, Store, Landmark } from "lucide-react";
+import { Tractor, Store, Landmark, HardHat, Stethoscope } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
 import { PhotoBg } from "../components/Photo";
@@ -8,6 +8,8 @@ import { PhotoBg } from "../components/Photo";
 const roles = [
   { k: "farmer", t: ["কৃষক", "Farmer"], icon: Tractor, to: "/app" },
   { k: "buyer", t: ["ক্রেতা / দোকান", "Buyer / shop"], icon: Store, to: "/buyer" },
+  { k: "labour", t: ["শ্রমিক", "Farm worker"], icon: HardHat, to: "/labour" },
+  { k: "expert", t: ["বিশেষজ্ঞ", "Expert"], icon: Stethoscope, to: "/expert" },
   { k: "lender", t: ["ঋণদাতা", "Lender (MFI)"], icon: Landmark, to: "/lender" },
 ];
 
@@ -21,7 +23,7 @@ export default function Login() {
   return (
     <div className="hero-sky relative min-h-screen overflow-hidden">
       <PhotoBg name="sack" sceneClass="h-[300px]" overlay="bg-leaf-900/45" />
-      <div className="relative mx-auto grid max-w-md gap-6 p-6 pt-12">
+      <div className="relative mx-auto grid max-w-lg gap-6 p-6 pt-12">
         <div className="flex items-center justify-between"><Logo light /><LangToggle dark /></div>
         <form className="card space-y-4 p-6 shadow-2xl" onSubmit={(e) => { e.preventDefault(); otp ? nav(role.to) : setOtp(true); }}>
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
@@ -30,10 +32,10 @@ export default function Login() {
             ))}
           </div>
           <h1 className="text-xl font-bold">{signup ? t("কৃষি বন্ধুতে যোগ দিন", "Join Krishi Bondhu") : t("আবার স্বাগতম", "Welcome back")}</h1>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {roles.map((r) => (
-              <button type="button" key={r.k} onClick={() => setRole(r)} className={`rounded-xl border p-3 text-center ${role.k === r.k ? "border-leaf-600 bg-leaf-50 text-leaf-700" : "border-slate-200"}`}>
-                <r.icon className="mx-auto" /><div className="mt-1 text-sm font-semibold">{t(r.t)}</div>
+              <button type="button" key={r.k} onClick={() => setRole(r)} className={`rounded-xl border px-1 py-3 text-center ${role.k === r.k ? "border-leaf-600 bg-leaf-50 text-leaf-700" : "border-slate-200"}`}>
+                <r.icon className="mx-auto" /><div className="mt-1 text-xs font-semibold leading-tight">{t(r.t)}</div>
               </button>
             ))}
           </div>

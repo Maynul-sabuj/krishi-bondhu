@@ -81,8 +81,8 @@ export default function Dashboard() {
           <span className="mt-4 inline-flex items-center gap-1 font-semibold text-leaf-700">{t("ঋণ অফার দেখুন", "See loan offers")} <ArrowRight size={16} /></span>
         </Link>
         <Link to="/app/doctor" className="card bg-leaf-700 p-5 text-white hover:shadow-md">
-          <div className="flex items-center gap-2 font-bold"><ScanLine size={18} /> {t("ফসল ডাক্তার", "Crop doctor")}</div>
-          <p className="mt-3 text-leaf-100">{t("গাছে দাগ বা পোকা দেখছেন? ছবি তুলুন, ১০ সেকেন্ডে রোগ ও বাংলায় চিকিৎসা জানুন।", "Spots or pests on your plants? Take a photo and get the disease and treatment in 10 seconds.")}</p>
+          <div className="flex items-center gap-2 font-bold"><ScanLine size={18} /> {t("ফসল ডাক্তার ও AI সহকারী", "Crop doctor & AI assistant")}</div>
+          <p className="mt-3 text-leaf-100">{t("গাছে দাগ বা পোকা দেখছেন? ছবি পাঠান বা প্রশ্ন করুন, ১০ সেকেন্ডে রোগ ও বাংলায় চিকিৎসা জানুন।", "Spots or pests? Send a photo or ask a question, and get the disease and treatment in Bangla in 10 seconds.")}</p>
           <span className="btn mt-4 bg-paddy-400 text-leaf-900">{t("ছবি স্ক্যান করুন", "Scan a photo")}</span>
         </Link>
       </div>

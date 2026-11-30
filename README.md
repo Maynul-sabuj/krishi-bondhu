@@ -17,14 +17,13 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | Route | Screen |
 |---|---|
 | `#/` | Landing: problem, solution, how it works |
-| `#/login` | Log in or sign up (name, gender, district) by phone + OTP, with role choice (farmer, buyer, lender) |
+| `#/login` | Log in or sign up (name, gender, district) by phone + OTP, with role choice (farmer, buyer, farm worker, expert, lender) |
 | `#/app` | Farmer dashboard: income, buyer requests, weather alert, orders, credit, crop doctor |
 | `#/app/market` | Sell produce, buyer requests, browse listings, my orders |
 | `#/app/track/KB-2481` | Delivery tracking |
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
-| `#/app/doctor` | Upload a photo or try a sample, then see the diagnosis and treatment |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
-| `#/app/assistant` | Krishi Bondhu chat assistant (prototype: pre-written sample answers only) |
+| `#/app/doctor` | Crop doctor and AI assistant in one chat: send a leaf photo for a diagnosis and treatment, or ask a question (prototype: pre-written sample answers only) |
 | `#/app/auctions` | Live crop auctions with countdown, and a form to start an auction |
 | `#/app/auctions/101` | Auction detail: place a bid, bid history |
 | `#/app/warehouse` | Book dry or cold storage space near you |
@@ -33,6 +32,8 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/learn` | Short Bangla video courses with progress and certificates |
 | `#/app/community` | Farmer posts, questions and expert replies |
 | `#/app/profile` | Farmer profile, data-sharing consent, activity |
+| `#/labour` | Farm worker dashboard: job requests, availability, weekly schedule, wage, bKash payments |
+| `#/expert` | Expert dashboard: farmer consultation requests with the AI scan, reply with advice, schedule, local disease trend |
 | `#/lender` | Lender (MFI) dashboard: loan applications with explainable scores, approve or decline |
 | `#/buyer` | Buyer view: browse farm listings and place an order |
 

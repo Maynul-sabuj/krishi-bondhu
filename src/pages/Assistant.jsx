@@ -1,16 +1,49 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, Mic, Bot, ImagePlus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Send, Mic, Bot, Camera, AlertTriangle, CheckCircle2, Volume2, PhoneCall, Upload } from "lucide-react";
 import { PageTitle } from "../components/Layout";
+import { DoctorArt } from "../components/Art";
 import { assistantQA } from "../data2";
+import { diagnoses } from "../data";
 import { useLang } from "../i18n";
 
-// Prototype only: answers are pre-written and picked by keyword. The real assistant
-// (our own retrieval over DAE/BARI guides + farm data) is built in the Dec 11–20 window.
+// Prototype only. Text answers are pre-written and picked by keyword, and photo
+// "diagnoses" are pre-written samples. The real assistant (retrieval over DAE/BARI
+// guides + farm data) and the image model are built in the Dec 11–20 window.
+const samples = [
+  { label: ["টমেটো পাতা", "Tomato leaf"], emoji: "🍅", i: 0 },
+  { label: ["ধান পাতা", "Rice leaf"], emoji: "🌾", i: 1 },
+  { label: ["বেগুন গাছ", "Brinjal plant"], emoji: "🍆", i: 2 },
+];
+
 function Rich({ text }) {
   return text.split("\n").map((line, i) => (
     <p key={i} className={line ? "" : "h-2"}>{line.split(/(\*\*[^*]+\*\*)/).map((s, j) => s.startsWith("**") ? <b key={j}>{s.slice(2, -2)}</b> : s)}</p>
   ));
+}
+
+function Diagnosis({ d }) {
+  const { t, n } = useLang();
+  return (
+    <div className="w-full space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><div className="text-xs text-slate-500">{t(d.crop)} · {t("সম্ভাব্য রোগ", "Likely disease")}</div><div className="text-lg font-bold text-red-700">{t(d.disease)}</div><div className="text-xs italic text-slate-500">{d.sci}</div></div>
+        <div className="text-right"><div className="text-2xl font-bold text-leaf-700">{n(d.confidence)}%</div><div className="text-xs text-slate-500">{t("নিশ্চয়তা", "Confidence")} · {t(d.severity)}</div></div>
+      </div>
+      <ul className="flex flex-wrap gap-1.5">{d.signs.map((s) => <li key={s[1]} className="chip bg-red-50 text-red-700">{t(s)}</li>)}</ul>
+      <div>
+        <div className="flex items-center gap-1.5 font-semibold"><CheckCircle2 size={16} className="text-leaf-600" /> {t("কী করবেন", "Treatment")}</div>
+        <ol className="mt-1 list-decimal space-y-1 pl-5">{d.steps.map((s) => <li key={s[1]}>{t(s)}</li>)}</ol>
+      </div>
+      <div className="flex items-start gap-2 rounded-xl bg-paddy-100 p-2.5 text-soil-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {t(d.avoid)}</div>
+      <div className="font-semibold text-leaf-700">{t(d.saved)}</div>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-ghost py-1.5 text-xs"><Volume2 size={14} /> {t("বাংলায় শুনুন", "Listen in Bangla")}</button>
+        <Link to="/app/experts" className="btn-primary py-1.5 text-xs"><PhoneCall size={14} /> {t("বিশেষজ্ঞকে দেখান", "Confirm with an expert")}</Link>
+      </div>
+      <p className="text-[11px] text-slate-400">{t("প্রোটোটাইপ: নমুনা ফলাফল, এখনো কোনো মডেল চলছে না।", "Prototype: sample diagnosis, no model is running yet.")}</p>
+    </div>
+  );
 }
 
 export default function Assistant() {
@@ -18,52 +51,80 @@ export default function Assistant() {
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
+  const [showSamples, setShowSamples] = useState(false);
   const end = useRef();
+  const fileRef = useRef();
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, typing]);
+
+  const reply = (msg, delay = 900) => { setTyping(true); setTimeout(() => { setTyping(false); setMsgs((m) => [...m, msg]); }, delay); };
 
   const ask = (text) => {
     if (!text.trim()) return;
     const low = text.toLowerCase();
     const hit = assistantQA.find((qa) => qa.keys.some((k) => low.includes(k)));
     setMsgs((m) => [...m, { me: true, text }]);
-    setInput(""); setTyping(true);
-    setTimeout(() => {
-      setTyping(false);
-      setMsgs((m) => [...m, { me: false, text: hit ? hit.a[lang === "bn" ? 0 : 1] : t("দুঃখিত, এই প্রোটোটাইপে নমুনা প্রশ্নগুলোর উত্তর দেওয়া যায়। নিচের প্রশ্নগুলো চেষ্টা করুন, অথবা বিশেষজ্ঞের সাথে কথা বলুন।", "Sorry, this prototype answers the sample questions only. Try one below, or talk to an expert.") }]);
-    }, 900);
+    setInput("");
+    reply({ text: hit ? hit.a[lang === "bn" ? 0 : 1] : t("দুঃখিত, এই প্রোটোটাইপে নমুনা প্রশ্নগুলোর উত্তর দেওয়া যায়। নিচের প্রশ্নগুলো চেষ্টা করুন, পাতার ছবি পাঠান, অথবা বিশেষজ্ঞের সাথে কথা বলুন।", "Sorry, this prototype answers the sample questions only. Try one below, send a leaf photo, or talk to an expert.") });
   };
+
+  const scan = (img, idx) => {
+    setShowSamples(false);
+    setMsgs((m) => [...m, { me: true, img }]);
+    reply({ diag: diagnoses[idx] }, 1600);
+  };
+  const onFile = (e) => { const f = e.target.files?.[0]; if (f) scan({ src: URL.createObjectURL(f) }, 0); e.target.value = ""; };
 
   return (
     <>
-      <PageTitle title={["কৃষি বন্ধু সহকারী", "Krishi Bondhu assistant"]} sub={["বাংলায় প্রশ্ন করুন: রোগ, সার, দাম, ঋণ, আবহাওয়া", "Ask in Bangla: disease, fertiliser, prices, loans, weather"]} />
-      <div className="card flex h-[70vh] flex-col overflow-hidden">
+      <PageTitle title={["ফসল ডাক্তার ও AI সহকারী", "Crop doctor & AI assistant"]} sub={["পাতার ছবি পাঠান বা বাংলায় প্রশ্ন করুন: রোগ, সার, দাম, ঋণ, আবহাওয়া", "Send a leaf photo or ask in Bangla: disease, fertiliser, prices, loans, weather"]}><DoctorArt className="hidden h-20 w-auto sm:block" /></PageTitle>
+      <div className="card flex h-[72vh] flex-col overflow-hidden">
         <div className="flex items-center gap-3 border-b bg-gradient-to-r from-leaf-700 to-leaf-600 p-4 text-white">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20"><Bot /></span>
-          <div><b>{t("কৃষি বন্ধু", "Krishi Bondhu")}</b><div className="text-xs text-leaf-100">{t("আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Knows your farm · sample answers")}</div></div>
+          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-leaf-50/40 p-4">
           {msgs.length === 0 && (
-            <div className="py-6 text-center text-slate-500">
+            <div className="mx-auto max-w-md py-4 text-center text-slate-500">
               <Bot className="mx-auto text-leaf-500" size={40} />
-              <p className="mt-2">{t("আসসালামু আলাইকুম! আমি আপনার কৃষি সহকারী। কী জানতে চান?", "Hello! I'm your farming assistant. What would you like to know?")}</p>
+              <p className="mt-2">{t("আসসালামু আলাইকুম! অসুস্থ পাতার ছবি পাঠান, আমি রোগ চিনে বাংলায় চিকিৎসা বলে দেব। অথবা যেকোনো প্রশ্ন করুন।", "Hello! Send a photo of a sick leaf and I'll identify the disease and give treatment in Bangla. Or ask me anything.")}</p>
+              <button onClick={() => fileRef.current.click()} className="mt-4 grid w-full place-items-center rounded-2xl border-2 border-dashed border-leaf-200 bg-white p-5 text-leaf-700 hover:bg-leaf-50">
+                <Camera size={32} /><span className="mt-1 font-bold">{t("ছবি তুলুন বা আপলোড করুন", "Take or upload a photo")}</span>
+              </button>
+              <div className="mt-3 text-sm">{t("অথবা নমুনা ছবি দিয়ে চেষ্টা করুন:", "Or try a sample photo:")}</div>
+              <div className="mt-2 grid grid-cols-3 gap-2">{samples.map((s) => <button key={s.emoji} onClick={() => scan({ emoji: s.emoji }, s.i)} className="rounded-xl border border-slate-200 bg-white p-2 hover:bg-slate-50"><div className="text-3xl">{s.emoji}</div><div className="text-xs">{t(s.label)}</div></button>)}</div>
+              <div className="mt-3 flex items-center justify-center gap-1.5 text-xs"><Upload size={13} /> {t("ইন্টারনেট দুর্বল? ছবি অফলাইনে সেভ হবে, নেট পেলে স্ক্যান হবে।", "Weak internet? Photos are saved and scanned when you're back online.")}</div>
             </div>
           )}
           {msgs.map((m, i) => (
             <div key={i} className={`flex ${m.me ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] space-y-1 rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.me ? "rounded-br-sm bg-leaf-600 text-white" : "rounded-bl-sm bg-white shadow-sm"}`}><Rich text={m.text} /></div>
+              {m.img ? (
+                <div className="grid h-36 w-36 place-items-center overflow-hidden rounded-2xl rounded-br-sm bg-leaf-900">{m.img.src ? <img src={m.img.src} alt="Crop" className="h-full w-full object-cover" /> : <span className="text-6xl">{m.img.emoji}</span>}</div>
+              ) : (
+                <div className={`max-w-[85%] space-y-1 rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.me ? "rounded-br-sm bg-leaf-600 text-white" : "rounded-bl-sm bg-white shadow-sm"} ${m.diag ? "w-[560px]" : ""}`}>
+                  {m.diag ? <Diagnosis d={m.diag} /> : <Rich text={m.text} />}
+                </div>
+              )}
             </div>
           ))}
           {typing && <div className="flex"><div className="rounded-2xl bg-white px-4 py-3 shadow-sm"><span className="inline-flex gap-1">{[0, 1, 2].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-leaf-500" style={{ animationDelay: `${d * 150}ms` }} />)}</span></div></div>}
           <div ref={end} />
         </div>
+        {showSamples && (
+          <div className="flex items-center gap-2 border-t bg-leaf-50 px-3 py-2 text-sm">
+            <span className="text-slate-500">{t("নমুনা ছবি:", "Sample photo:")}</span>
+            {samples.map((s) => <button key={s.emoji} onClick={() => scan({ emoji: s.emoji }, s.i)} className="chip bg-white px-3 py-1 ring-1 ring-leaf-100">{s.emoji} {t(s.label)}</button>)}
+            <button onClick={() => fileRef.current.click()} className="chip bg-leaf-600 px-3 py-1 text-white"><Upload size={13} /> {t("আপলোড", "Upload")}</button>
+          </div>
+        )}
         <div className="flex gap-2 overflow-x-auto border-t bg-white px-3 pt-3">
           {assistantQA.map((qa) => <button key={qa.q[1]} onClick={() => ask(t(qa.q))} className="chip shrink-0 bg-leaf-50 px-3 py-1.5 text-sm text-leaf-700 ring-1 ring-leaf-100 hover:bg-leaf-100">{t(qa.q)}</button>)}
         </div>
         <form className="flex items-center gap-2 bg-white p-3" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
-          <Link to="/app/doctor" className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Photo"><ImagePlus size={20} /></Link>
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
+          <button type="button" onClick={() => setShowSamples(!showSamples)} className={`rounded-full p-2 hover:bg-slate-100 ${showSamples ? "bg-leaf-100 text-leaf-700" : "text-slate-500"}`} aria-label={t("ছবি পাঠান", "Send a photo")}><Camera size={20} /></button>
           <button type="button" className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Voice"><Mic size={20} /></button>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("এখানে প্রশ্ন লিখুন…", "Type your question…")} className="flex-1 rounded-full border border-slate-300 px-4 py-2.5" />
-          <button className="grid h-11 w-11 place-items-center rounded-full bg-leaf-600 text-white hover:bg-leaf-700" aria-label="Send"><Send size={18} /></button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("এখানে প্রশ্ন লিখুন…", "Type your question…")} className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2.5" />
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf-600 text-white hover:bg-leaf-700" aria-label="Send"><Send size={18} /></button>
         </form>
       </div>
     </>
