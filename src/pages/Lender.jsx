@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Landmark, TrendingUp, Users, AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { Landmark, TrendingUp, Users, AlertTriangle, CheckCircle2, X , LogOut } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { Modal } from "../components/ui";
 import { loanApplicants } from "../data2";
@@ -26,7 +26,7 @@ export default function Lender() {
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-3">
         <Logo />
-        <div className="flex flex-wrap items-center gap-3"><LangToggle /><span className="chip bg-blue-50 text-blue-700">{t("ঋণদাতা: ব্র্যাক ক্ষুদ্রঋণ (ঝিনাইদহ শাখা)", "Lender: BRAC Microfinance (Jhenaidah)")}</span><Link to="/app" className="text-sm font-semibold text-leaf-700">{t("কৃষক ভিউ →", "Farmer view →")}</Link></div>
+        <div className="flex flex-wrap items-center gap-3"><LangToggle /><span className="chip bg-blue-50 text-blue-700">{t("ঋণদাতা: ব্র্যাক ক্ষুদ্রঋণ (ঝিনাইদহ শাখা)", "Lender: BRAC Microfinance (Jhenaidah)")}</span><Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15} /> {t("লগআউট", "Log out")}</Link></div>
       </header>
       <div className="mx-auto max-w-6xl p-5 md:p-8">
         <h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t("ঋণদাতা ড্যাশবোর্ড", "Lender dashboard")}</h1>

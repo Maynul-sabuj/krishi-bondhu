@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingCart, CheckCircle2, X } from "lucide-react";
+import { ShoppingCart, CheckCircle2, X , LogOut } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { ListingGrid } from "./Market";
 import { useLang, LangToggle } from "../i18n";
@@ -20,7 +20,7 @@ export default function Buyer() {
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle />
           <span className="chip bg-blue-50 text-blue-700">{t("ক্রেতা: স্বপ্ন সুপারশপ", "Buyer: Shwapno Supershop")}</span>
-          <Link to="/app" className="text-sm font-semibold text-leaf-700">{t("কৃষক ভিউ →", "Farmer view →")}</Link>
+          <Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15} /> {t("লগআউট", "Log out")}</Link>
         </div>
       </header>
       <div className="hero-sky relative overflow-hidden text-white">
