@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
-import Layout from "./components/Layout";
+import Layout, { RoleHeader } from "./components/Layout";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -36,7 +36,7 @@ createRoot(document.getElementById("root")).render(
         <Route path="/lender" element={<Lender />} />
         <Route path="/labour" element={<WorkerDesk />} />
         <Route path="/expert" element={<ExpertDesk />} />
-        <Route path="/buyer/track/:id" element={<div className="mx-auto max-w-6xl p-6"><Track basePath="/buyer" /></div>} />
+        <Route path="/buyer/track/:id" element={<div className="min-h-screen"><RoleHeader chip={["ক্রেতা", "Buyer"]} /><div className="mx-auto max-w-6xl p-6"><Track basePath="/buyer" /></div></div>} />
         <Route path="/app" element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="market" element={<Market />} />
