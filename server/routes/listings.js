@@ -1,0 +1,52 @@
+import { Router } from "express";
+import { requireAuth } from "../auth.js";
+import { suggestPrice } from "../pricing.js";
+
+export default function listingRoutes(db) {
+  const r = Router();
+
+  r.get("/", (req, res) => {
+    const { crop, district } = req.query;
+    const rows = db
+      .prepare(
+        `SELECT l.*, u.name AS farmer_name FROM listings l JOIN users u ON u.id = l.farmer_id
+         WHERE l.status = 'active' AND (? IS NULL OR lower(l.crop_en) = lower(?))
+           AND (? IS NULL OR l.district = ?)
+         ORDER BY l.created_at DESC, l.id DESC`
+      )
+      .all(crop ?? null, crop ?? null, district ?? null, district ?? null);
+    res.json({ listings: rows });
+  });
+
+  r.get("/price-suggestion", (req, res) => {
+    const { crop, grade = "A" } = req.query;
+    if (!crop) return res.status(400).json({ error: "crop is required" });
+    const s = suggestPrice(db, String(crop), String(grade));
+    if (!s) return res.status(404).json({ error: "Not enough market data for this crop yet" });
+    res.json(s);
+  });
+
+  r.post("/", requireAuth(db, "farmer"), (req, res) => {
+    const { crop_bn, crop_en, grade = "A", qty, unit = "kg", price, harvest_date } = req.body ?? {};
+    if (!crop_en || !crop_bn) return res.status(400).json({ error: "crop_en and crop_bn are required" });
+    if (!["A", "B", "C"].includes(grade)) return res.status(400).json({ error: "grade must be A, B or C" });
+    if (!(qty > 0) || !(price > 0)) return res.status(400).json({ error: "qty and price must be positive numbers" });
+    const info = db
+      .prepare(
+        `INSERT INTO listings (farmer_id, crop_bn, crop_en, grade, qty, unit, price, district, harvest_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(req.user.id, crop_bn, crop_en, grade, qty, unit, price, req.user.district, harvest_date ?? null);
+    res.status(201).json({ listing: db.prepare("SELECT * FROM listings WHERE id = ?").get(info.lastInsertRowid) });
+  });
+
+  r.delete("/:id", requireAuth(db, "farmer"), (req, res) => {
+    const info = db
+      .prepare("UPDATE listings SET status = 'closed' WHERE id = ? AND farmer_id = ? AND status = 'active'")
+      .run(req.params.id, req.user.id);
+    if (!info.changes) return res.status(404).json({ error: "Listing not found" });
+    res.json({ ok: true });
+  });
+
+  return r;
+}

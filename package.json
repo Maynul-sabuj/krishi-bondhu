@@ -8,10 +8,15 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "fetch-photos": "node scripts/fetch-photos.mjs"
+    "fetch-photos": "node scripts/fetch-photos.mjs",
+    "server": "node --watch server/index.js",
+    "server:start": "node server/index.js",
+    "test:server": "node --test server/test/api.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
     "lucide-react": "^1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

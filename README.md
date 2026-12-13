@@ -45,6 +45,24 @@ npm run dev      # http://localhost:5173
 npm run build    # static site in dist/
 ```
 
+
+## Backend (build window, Day 1)
+Express 5 + SQLite (Node's built-in `node:sqlite`, Node 22+). Code lives in `server/`.
+```bash
+npm run server        # API on http://localhost:3001 (auto-seeds demo data)
+npm run test:server   # API tests
+```
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/auth/request-otp` | Send OTP to a Bangladesh mobile number (dev mode returns the code) |
+| `POST /api/auth/verify-otp` | Verify OTP, sign up (name, role) if new, return a signed token |
+| `GET /api/auth/me` | Current user |
+| `GET /api/listings` | Active listings, filter by `crop` and `district` |
+| `POST /api/listings` | Farmer creates a listing |
+| `GET /api/listings/price-suggestion?crop=&grade=` | Fair-price range (baseline median model, ML model due Day 3) |
+
+Roadmap: orders + bKash escrow (Day 2), ML price model (Day 3), credit score (Day 4), crop-disease AI (Day 5), frontend integration (Day 6-7), deploy (Day 8).
+
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
 - **Netlify / Vercel:** import the repo; build command `npm run build`, output directory `dist`.

@@ -1,0 +1,78 @@
+// SQLite database (Node's built-in node:sqlite, no native build needed).
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
+  if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  db.exec(SCHEMA);
+  return db;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  gender TEXT,
+  district TEXT,
+  role TEXT NOT NULL CHECK (role IN ('farmer','buyer','worker','expert','lender')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS otps (
+  phone TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  crop_bn TEXT NOT NULL,
+  crop_en TEXT NOT NULL,
+  grade TEXT NOT NULL CHECK (grade IN ('A','B','C')),
+  qty REAL NOT NULL CHECK (qty > 0),
+  unit TEXT NOT NULL DEFAULT 'kg',
+  price REAL NOT NULL CHECK (price > 0),
+  district TEXT,
+  harvest_date TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','sold','closed')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS buyer_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  buyer_id INTEGER NOT NULL REFERENCES users(id),
+  crop_en TEXT NOT NULL,
+  qty REAL NOT NULL,
+  unit TEXT NOT NULL DEFAULT 'kg',
+  offer_price REAL NOT NULL,
+  needed_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL REFERENCES listings(id),
+  buyer_id INTEGER NOT NULL REFERENCES users(id),
+  qty REAL NOT NULL CHECK (qty > 0),
+  amount REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'placed'
+    CHECK (status IN ('placed','paid_escrow','in_transit','delivered','released','cancelled')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS market_prices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  crop_en TEXT NOT NULL,
+  district TEXT,
+  price REAL NOT NULL,
+  observed_on TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
+CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
+`;

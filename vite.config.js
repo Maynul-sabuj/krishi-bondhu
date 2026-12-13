@@ -6,4 +6,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // In dev, forward /api calls to the Express backend (npm run server)
+  server: { proxy: { '/api': 'http://localhost:3001' } },
 })
