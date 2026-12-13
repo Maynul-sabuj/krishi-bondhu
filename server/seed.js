@@ -1,0 +1,25 @@
+// Seeds demo users, listings and 30 days of synthetic market prices.
+// Prices are illustrative, to be replaced by real DAM (Dept. of Agricultural Marketing) data on Day 3.
+export function seed(db) {
+  if (db.prepare("SELECT COUNT(*) AS n FROM users").get().n > 0) return false;
+  const addUser = db.prepare("INSERT INTO users (phone, name, gender, district, role) VALUES (?, ?, ?, ?, ?)");
+  const rahim = addUser.run("01711000001", "Rahim Uddin", "male", "Jhenaidah", "farmer").lastInsertRowid;
+  const salma = addUser.run("01711000002", "Salma Begum", "female", "Jashore", "farmer").lastInsertRowid;
+  addUser.run("01811000003", "Shwapno Supershop (Khulna)", null, "Khulna", "buyer");
+
+  const addL = db.prepare(
+    `INSERT INTO listings (farmer_id, crop_bn, crop_en, grade, qty, unit, price, district) VALUES (?,?,?,?,?,?,?,?)`
+  );
+  addL.run(rahim, "টমেটো", "Tomato", "A", 450, "kg", 26, "Jhenaidah");
+  addL.run(salma, "বেগুন", "Brinjal", "A", 300, "kg", 31, "Jashore");
+
+  const base = { Tomato: 26, Brinjal: 31, Potato: 19, "Green chilli": 95 };
+  const addP = db.prepare("INSERT INTO market_prices (crop_en, district, price, observed_on) VALUES (?,?,?,date('now', ?))");
+  for (const [crop, p] of Object.entries(base)) {
+    for (let d = 0; d < 30; d++) {
+      const wobble = 1 + Math.sin(d * 1.7 + crop.length) * 0.06; // deterministic, no randomness
+      addP.run(crop, "Dhaka", Math.round(p * wobble * 100) / 100, `-${d} days`);
+    }
+  }
+  return true;
+}
