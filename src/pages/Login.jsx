@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api, apiConfigured, clearSession, setSession } from "../api";
 import { useNavigate } from "react-router-dom";
 import { Tractor, Store, Landmark, HardHat, Stethoscope } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
 import { PhotoBg } from "../components/Photo";
+
+const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", lender: "01911000004" }; // seeded accounts
+const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender" };
 
 const roles = [
   { k: "farmer", t: ["কৃষক", "Farmer"], icon: Tractor, to: "/app" },
@@ -20,40 +24,82 @@ export default function Login() {
   const [signup, setSignup] = useState(false);
   const inp = "mt-1 w-full rounded-xl border border-slate-300 p-2.5";
   const nav = useNavigate();
+  const [live, setLive] = useState(false); // true when the backend answers
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [gender, setGender] = useState("male");
+  const [district, setDistrict] = useState("Jhenaidah");
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const apiRole = role.k === "labour" ? "worker" : role.k;
+  const phoneValue = phone || (live ? !signup && DEMO_PHONE[apiRole] || "" : "01712345678");
+
+  useEffect(() => {
+    clearSession(); // arriving here means logged out
+    if (apiConfigured) api("/health").then(() => setLive(true), () => setLive(false));
+  }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!live) return otp ? nav(role.to) : setOtp(true);
+    setError(null);
+    setBusy(true);
+    try {
+      if (!otp) {
+        const res = await api("/auth/request-otp", { method: "POST", body: { phone: phoneValue } });
+        setCode(res.devCode ?? "");
+        setOtp(true);
+      } else {
+        const body = { phone: phoneValue, code, ...(signup && { name, gender, district, role: apiRole }) };
+        const res = await api("/auth/verify-otp", { method: "POST", body });
+        setSession(res);
+        nav(HOME[res.user.role]);
+      }
+    } catch (err) {
+      setOtp(false); // the code is used up or wrong, so ask for a new one
+      setError(err.data?.needsSignup
+        ? t("এই নম্বরে কোনো অ্যাকাউন্ট নেই। নতুন নিবন্ধন করুন।", "No account for this number. Please sign up.")
+        : err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="hero-sky relative min-h-screen overflow-hidden">
       <PhotoBg name="sack" sceneClass="h-[300px]" overlay="bg-leaf-900/45" />
       <div className="relative mx-auto grid max-w-lg gap-6 p-6 pt-12">
         <div className="flex items-center justify-between"><Logo light /><LangToggle dark /></div>
-        <form className="card space-y-4 p-6 shadow-2xl" onSubmit={(e) => { e.preventDefault(); otp ? nav(role.to) : setOtp(true); }}>
+        <form className="card space-y-4 p-6 shadow-2xl" onSubmit={submit}>
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
             {[[false, ["লগইন", "Log in"]], [true, ["নতুন নিবন্ধন", "Sign up"]]].map(([v, l]) => (
-              <button type="button" key={l[1]} onClick={() => { setSignup(v); setOtp(false); }} className={`rounded-lg py-2 ${signup === v ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
+              <button type="button" key={l[1]} onClick={() => { setSignup(v); setOtp(false); setError(null); if (v && role.k === "lender") setRole(roles[0]); }} className={`rounded-lg py-2 ${signup === v ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
             ))}
           </div>
           <h1 className="text-xl font-bold">{signup ? t("কৃষি বন্ধুতে যোগ দিন", "Join Krishi Bondhu") : t("আবার স্বাগতম", "Welcome back")}</h1>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {roles.map((r) => (
-              <button type="button" key={r.k} onClick={() => setRole(r)} className={`rounded-xl border px-1 py-3 text-center ${role.k === r.k ? "border-leaf-600 bg-leaf-50 text-leaf-700" : "border-slate-200"}`}>
+            {roles.filter((r) => !(live && signup && r.k === "lender")).map((r) => (
+              <button type="button" key={r.k} onClick={() => { setRole(r); setPhone(""); setOtp(false); setError(null); }} className={`rounded-xl border px-1 py-3 text-center ${role.k === r.k ? "border-leaf-600 bg-leaf-50 text-leaf-700" : "border-slate-200"}`}>
                 <r.icon className="mx-auto" /><div className="mt-1 text-xs font-semibold leading-tight">{t(r.t)}</div>
               </button>
             ))}
           </div>
           {signup && (
             <>
-              <label className="block"><span className="text-sm font-semibold">{t("পুরো নাম", "Full name")}</span><input required placeholder={t("যেমন: রহিম উদ্দিন", "e.g. Rahim Uddin")} className={inp} /></label>
+              <label className="block"><span className="text-sm font-semibold">{t("পুরো নাম", "Full name")}</span><input required value={name} onChange={(e) => setName(e.target.value)} placeholder={t("যেমন: রহিম উদ্দিন", "e.g. Rahim Uddin")} className={inp} /></label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block"><span className="text-sm font-semibold">{t("লিঙ্গ", "Gender")}</span>
-                  <select className={inp}><option>{t("পুরুষ", "Male")}</option><option>{t("নারী", "Female")}</option><option>{t("অন্যান্য", "Other")}</option></select></label>
+                  <select className={inp} value={gender} onChange={(e) => setGender(e.target.value)}><option value="male">{t("পুরুষ", "Male")}</option><option value="female">{t("নারী", "Female")}</option><option value="other">{t("অন্যান্য", "Other")}</option></select></label>
                 <label className="block"><span className="text-sm font-semibold">{t("জেলা", "District")}</span>
-                  <select className={inp}>{[["ঝিনাইদহ", "Jhenaidah"], ["যশোর", "Jashore"], ["দিনাজপুর", "Dinajpur"], ["বগুড়া", "Bogura"], ["মুন্সীগঞ্জ", "Munshiganj"], ["রংপুর", "Rangpur"]].map((d) => <option key={d[1]}>{t(d)}</option>)}</select></label>
+                  <select className={inp} value={district} onChange={(e) => setDistrict(e.target.value)}>{[["ঝিনাইদহ", "Jhenaidah"], ["যশোর", "Jashore"], ["দিনাজপুর", "Dinajpur"], ["বগুড়া", "Bogura"], ["মুন্সীগঞ্জ", "Munshiganj"], ["রংপুর", "Rangpur"]].map((d) => <option key={d[1]} value={d[1]}>{t(d)}</option>)}</select></label>
               </div>
             </>
           )}
-          <label className="block"><span className="text-sm font-semibold">{t("মোবাইল নম্বর", "Mobile number")}</span><input defaultValue="01712345678" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
-          {otp && <label className="block"><span className="text-sm font-semibold">{t("OTP কোড (ডেমো: যেকোনো ৪ সংখ্যা)", "OTP code (demo: any 4 digits)")}</span><input defaultValue="1234" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>}
+          <label className="block"><span className="text-sm font-semibold">{t("মোবাইল নম্বর", "Mobile number")}</span><input type="tel" required value={phoneValue} onChange={(e) => { setPhone(e.target.value); setOtp(false); }} placeholder="01XXXXXXXXX" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
+          {otp && <label className="block"><span className="text-sm font-semibold">{live ? t("OTP কোড (ডেমো: স্বয়ংক্রিয়ভাবে বসানো)", "OTP code (demo: filled in for you)") : t("OTP কোড (ডেমো: যেকোনো ৪ সংখ্যা)", "OTP code (demo: any 4 digits)")}</span><input {...(live ? { value: code, onChange: (e) => setCode(e.target.value), required: true } : { defaultValue: "1234" })} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>}
           {signup && otp && <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1" /> {t("আমি শর্তাবলী মেনে নিচ্ছি। আমার তথ্য আমার সম্মতি ছাড়া কারো সাথে শেয়ার হবে না।", "I accept the terms. My data is never shared without my consent.")}</label>}
-          <button className="btn-primary w-full">{otp ? (signup ? t("অ্যাকাউন্ট খুলুন", "Create account") : t("প্রবেশ করুন", "Enter")) : t("OTP পাঠান", "Send OTP")}</button>
+          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+          <button disabled={busy} className="btn-primary w-full">{otp ? (signup ? t("অ্যাকাউন্ট খুলুন", "Create account") : t("প্রবেশ করুন", "Enter")) : t("OTP পাঠান", "Send OTP")}</button>
           <p className="text-center text-xs text-slate-500">{t("স্মার্টফোন নেই? নিকটস্থ ইউনিয়ন ডিজিটাল সেন্টারে এজেন্টের মাধ্যমে নিবন্ধন করুন।", "No smartphone? Register through an agent at your nearest Union Digital Centre.")}</p>
         </form>
       </div>

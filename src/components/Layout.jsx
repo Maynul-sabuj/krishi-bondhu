@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link } from "react-router-dom";
 import { useState } from "react";
 import { LayoutDashboard, Store, Landmark, Target, Menu, X, Sprout, Bell, Gavel, Users, Warehouse, GraduationCap, UserRound, Bot, MessagesSquare, CircleUser, LogOut } from "lucide-react";
 import { farmer } from "../data";
+import { liveUser } from "../api";
 import { useLang, LangToggle } from "../i18n";
 
 const nav = [
@@ -42,6 +43,9 @@ export function Logo({ light }) {
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const { t } = useLang();
+  const user = liveUser("farmer");
+  const who = user ? [user.name, user.name] : farmer.name;
+  const where = user ? [user.district ?? "", user.district ?? ""] : farmer.village;
   return (
     <div className="min-h-screen">
       <div className="flex">
@@ -61,8 +65,8 @@ export default function Layout() {
             ))}
           </nav>
           <Link to="/app/profile" onClick={() => setOpen(false)} className="mt-4 block rounded-xl bg-white/10 p-3 text-sm hover:bg-white/15">
-            <div className="font-semibold">{t(farmer.name)}</div>
-            <div className="text-xs text-leaf-100">{t(farmer.village)}</div>
+            <div className="font-semibold">{t(who)}</div>
+            <div className="text-xs text-leaf-100">{t(where)}</div>
           </Link>
           <Link to="/login" onClick={() => setOpen(false)} className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-leaf-100 hover:bg-white/10"><LogOut size={16} /> {t("লগআউট", "Log out")}</Link>
         </aside>
@@ -70,7 +74,7 @@ export default function Layout() {
         <main className="min-w-0 flex-1">
           <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-leaf-100 bg-white/80 px-4 py-3 backdrop-blur md:px-8">
             <button className="md:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
-            <div className="hidden text-sm text-slate-500 md:block">{t("আসসালামু আলাইকুম", "Welcome")}, <b className="text-slate-800">{t(farmer.name)}</b></div>
+            <div className="hidden text-sm text-slate-500 md:block">{t("আসসালামু আলাইকুম", "Welcome")}, <b className="text-slate-800">{t(who)}</b></div>
             <div className="flex items-center gap-2 sm:gap-3">
               <LangToggle />
               <span className="chip hidden bg-leaf-100 text-leaf-700 sm:inline-flex">{t("কৃষক", "Farmer")}</span>

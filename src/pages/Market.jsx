@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { api, liveUser, useApi, unitLabel } from "../api";
+import LiveOrders from "../components/LiveOrders";
 import { Link } from "react-router-dom";
 import { BadgeCheck, Sparkles, MapPin, Camera, CheckCircle2, Truck } from "lucide-react";
 import { PageTitle } from "../components/Layout";
@@ -22,7 +24,7 @@ export default function Market() {
       {tab === "sell" && <SellForm />}
       {tab === "requests" && <Requests />}
       {tab === "browse" && <ListingGrid />}
-      {tab === "orders" && <Orders />}
+      {tab === "orders" && (liveUser("farmer") ? <LiveOrders role="farmer" /> : <Orders />)}
     </>
   );
 }
@@ -32,18 +34,40 @@ function SellForm() {
   const [id, setId] = useState(listings[0].id);
   const [done, setDone] = useState(false);
   const sel = listings.find((l) => l.id === Number(id));
+  const live = liveUser("farmer");
+  const { data: fair } = useApi(live ? `/listings/price-suggestion?crop=${encodeURIComponent(sel.crop[1])}` : null);
+  const suggestion = live ? (fair?.crop_en === sel.crop[1] ? [fair.low, fair.high] : null) : sel.ai;
+  const [error, setError] = useState(null);
+  const publish = async (e) => {
+    e.preventDefault();
+    if (!live) return setDone(true);
+    const form = new FormData(e.target);
+    setError(null);
+    try {
+      await api("/listings", {
+        method: "POST",
+        body: {
+          crop_bn: sel.crop[0], crop_en: sel.crop[1], unit: sel.unit[1],
+          qty: Number(form.get("qty")), price: Number(form.get("price")), harvest_date: form.get("harvest_date") || null,
+        },
+      });
+      setDone(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
   if (done)
     return (
       <div className="card mx-auto max-w-lg p-8 text-center">
         <CheckCircle2 className="mx-auto text-leaf-600" size={48} />
         <h2 className="mt-3 text-xl font-bold">{t("তালিকা প্রকাশিত হয়েছে!", "Listing published!")}</h2>
-        <p className="mt-1 text-slate-500">{t("আপনার এলাকার ২৩ জন ক্রেতাকে SMS ও অ্যাপ নোটিফিকেশন পাঠানো হয়েছে। অফার এলে জানাব।", "23 buyers in your area were notified by SMS and app. We'll tell you when offers arrive.")}</p>
+        <p className="mt-1 text-slate-500">{live ? t("ক্রেতারা এখন বাজারের তালিকায় এটি দেখতে পাবেন।", "Buyers can now see it in the market listings.") : t("আপনার এলাকার ২৩ জন ক্রেতাকে SMS ও অ্যাপ নোটিফিকেশন পাঠানো হয়েছে। অফার এলে জানাব।", "23 buyers in your area were notified by SMS and app. We'll tell you when offers arrive.")}</p>
         <button className="btn-primary mt-5" onClick={() => setDone(false)}>{t("আরেকটি তালিকা দিন", "Add another listing")}</button>
       </div>
     );
   return (
     <div className="grid gap-6 lg:grid-cols-5">
-      <form className="card space-y-4 p-6 lg:col-span-3" onSubmit={(e) => { e.preventDefault(); setDone(true); }}>
+      <form className="card space-y-4 p-6 lg:col-span-3" onSubmit={publish}>
         <h2 className="font-bold">{t("নতুন ফসল তালিকা", "New listing")}</h2>
         <label className="block"><span className="text-sm font-semibold">{t("ফসল", "Crop")}</span>
           <select value={id} onChange={(e) => setId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5">
@@ -51,18 +75,23 @@ function SellForm() {
           </select>
         </label>
         <div className="grid grid-cols-2 gap-4">
-          <label className="block"><span className="text-sm font-semibold">{t("পরিমাণ", "Quantity")} ({t(sel.unit)})</span><input defaultValue="200" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
-          <label className="block"><span className="text-sm font-semibold">{t("আপনার দাম (৳)", "Your price (৳)")}</span><input defaultValue={sel.price} key={sel.id} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
+          <label className="block"><span className="text-sm font-semibold">{t("পরিমাণ", "Quantity")} ({t(sel.unit)})</span><input name="qty" type="number" min="1" step="any" required defaultValue="200" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
+          <label className="block"><span className="text-sm font-semibold">{t("আপনার দাম (৳)", "Your price (৳)")}</span><input name="price" type="number" min="1" step="any" required defaultValue={sel.price} key={sel.id} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
         </div>
         <div className="flex items-start gap-3 rounded-xl bg-leaf-50 p-3 text-sm">
           <Sparkles className="shrink-0 text-leaf-600" size={18} />
-          <div><b>{t("AI ন্যায্য দাম", "AI fair price")}: {tk(sel.ai[0])}–{n(sel.ai[1])}</b><div className="text-slate-600">{t("আজকের পাইকারি দাম, আশেপাশের চাহিদা ও ৭ দিনের আবহাওয়া দেখে হিসাব করা।", "Based on today's wholesale price, nearby demand and the 7-day weather.")}</div></div>
+          <div><b>{live ? t("ন্যায্য দাম", "Fair price") : t("AI ন্যায্য দাম", "AI fair price")}: {suggestion ? <>{tk(suggestion[0])}–{n(suggestion[1])}</> : t("এই ফসলের যথেষ্ট তথ্য নেই", "not enough data for this crop")}</b><div className="text-slate-600">{live ? t("গত ১৪ দিনের ডেমো বাজারদরের মধ্যমা থেকে হিসাব করা।", "Median of the last 14 days of demo market prices.") : t("আজকের পাইকারি দাম, আশেপাশের চাহিদা ও ৭ দিনের আবহাওয়া দেখে হিসাব করা।", "Based on today's wholesale price, nearby demand and the 7-day weather.")}</div></div>
         </div>
-        <label className="block"><span className="text-sm font-semibold">{t("ফসল তোলার তারিখ", "Harvest date")}</span><input type="date" defaultValue="2026-12-02" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
-        <div className="grid place-items-center rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500">
-          <Camera /><span className="mt-1 text-sm">{t("ফসলের ছবি দিন। AI গ্রেড (A/B/C) নির্ধারণ করবে।", "Add a crop photo. AI will assign a grade (A/B/C).")}</span>
-        </div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" defaultChecked /> {t("কালেকশন পয়েন্টে শেয়ার্ড কোল্ড-ভ্যান ডেলিভারি চাই", "Use shared cold-van delivery from the collection hub")}</label>
+        <label className="block"><span className="text-sm font-semibold">{t("ফসল তোলার তারিখ", "Harvest date")}</span><input name="harvest_date" type="date" defaultValue={live ? "" : "2026-12-02"} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
+        {!live && (
+          <>
+            <div className="grid place-items-center rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500">
+              <Camera /><span className="mt-1 text-sm">{t("ফসলের ছবি দিন। AI গ্রেড (A/B/C) নির্ধারণ করবে।", "Add a crop photo. AI will assign a grade (A/B/C).")}</span>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" defaultChecked /> {t("কালেকশন পয়েন্টে শেয়ার্ড কোল্ড-ভ্যান ডেলিভারি চাই", "Use shared cold-van delivery from the collection hub")}</label>
+          </>
+        )}
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
         <button className="btn-primary w-full">{t("তালিকা প্রকাশ করুন", "Publish listing")}</button>
       </form>
       <div className="card p-6 lg:col-span-2">
@@ -102,17 +131,27 @@ function Requests() {
   );
 }
 
-export function ListingGrid({ onBuy }) {
+const ICONS = { Tomato: "🍅", Brinjal: "🍆", Potato: "🥔", "Green chilli": "🌶️", "Bottle gourd": "🥒", "Paddy (BRRI-28)": "🌾" };
+const fromApi = (l) => ({
+  id: l.id, crop: [l.crop_bn, l.crop_en], grade: l.grade, qty: l.available, unit: unitLabel(l.unit), price: l.price,
+  farmer: [l.farmer_name, l.farmer_name], place: [l.district ?? "—", l.district ?? "—"],
+  harvest: l.harvest_date && [l.harvest_date, l.harvest_date], img: ICONS[l.crop_en] ?? "🌱", verified: false,
+});
+
+export function ListingGrid({ onBuy, live = Boolean(liveUser("farmer")), version = 0 }) {
   const { t, n, tk } = useLang();
+  const { data, error } = useApi(live ? `/listings?v=${version}` : null); // version forces a reload
+  const items = live ? (data?.listings.map(fromApi) ?? []) : listings;
+  if (error) return <p role="alert" className="card p-5 text-red-600">{error}</p>;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {listings.map((l) => (
+      {items.map((l) => (
         <div key={l.id} className="card overflow-hidden">
           <div className="grid h-28 place-items-center bg-gradient-to-br from-leaf-100 via-leaf-50 to-paddy-100 text-6xl">{l.img}</div>
           <div className="p-4">
             <div className="flex items-center justify-between"><b className="text-lg">{t(l.crop)}</b><span className="chip bg-paddy-100 text-soil-700">{t("গ্রেড", "Grade")} {l.grade}</span></div>
             <div className="mt-2 flex items-center gap-1 text-sm text-slate-600">{t(l.farmer)}{l.verified && <BadgeCheck size={16} className="text-leaf-600" />}</div>
-            <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} /> {t(l.place)} · {t(l.harvest)}</div>
+            <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} /> {t(l.place)}{l.harvest && <> · {t(l.harvest)}</>}</div>
             <div className="mt-3 flex items-end justify-between">
               <div><span className="text-xl font-bold text-leaf-700">{tk(l.price)}</span><span className="text-sm text-slate-500">/{t(l.unit)}</span><div className="text-xs text-slate-400">{n(l.qty)} {t(l.unit)} {t("আছে", "available")}</div></div>
               {onBuy && <button onClick={() => onBuy(l)} className="btn-primary py-1.5 text-sm">{t("অর্ডার", "Order")}</button>}

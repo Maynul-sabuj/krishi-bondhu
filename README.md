@@ -75,6 +75,11 @@ The credit score is a rule-based scorecard (`server/credit.js`), not a trained m
 
 Roadmap: real bKash escrow, ML price model (Day 3), credit score (Day 4), crop-disease AI (Day 5), frontend integration (Day 6-7), deploy (Day 8).
 
+## Run the app with the backend
+Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.
+
+Login, Market (sell, listings, my orders) and the Buyer screen use the API. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
+
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
 - **Netlify / Vercel:** import the repo; build command `npm run build`, output directory `dist`.
@@ -84,7 +89,7 @@ React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons
 
 ## AI and third-party tool disclosure (rulebook 7.2)
 - The frontend prototype code was written with help from **Claude (Anthropic)**, an AI coding assistant.
-- The backend credit score, loan and order APIs were also written with help from Claude.
+- The backend credit score, loan and order APIs, and their connection to the screens, were also written with help from Claude.
 - Sample data (prices, names, diagnoses) is illustrative and was drafted with AI help; it is not real user data.
 - Open-source libraries: React, Vite, Tailwind CSS, React Router, lucide-react. Font: Hind Siliguri (OFL).
 - Photos: free-to-use images from Pexels under the [Pexels licence](https://www.pexels.com/license/), by Shardar Tarikul Islam, Shuvrasankha Paul, Musaddek Sayek, K, Nirjon Nakib and Simon Reza (see `src/photos.js`). They are real photographs, not AI-generated.
