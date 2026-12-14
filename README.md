@@ -61,6 +61,13 @@ npm run test:server   # API tests
 | `POST /api/listings` | Farmer creates a listing |
 | `GET /api/listings/price-suggestion?crop=&grade=` | Fair-price range (baseline median model, ML model due Day 3) |
 
+| `GET /api/credit/score` | Farmer's own score (300 to 900) with each factor explained |
+| `POST /api/credit/applications` | Farmer applies for a loan: `amount`, `purpose`, `consent: true` |
+| `GET /api/credit/applications` | Farmer sees own applications; lender sees all |
+| `PATCH /api/credit/applications/:id` | Lender sets `approved` or `declined` |
+
+The credit score is a rule-based scorecard (`server/credit.js`), not a trained model. It uses platform sales, order completion and membership time only. Mobile-money, yield and weather data are not included yet. A loan needs at least 3 completed sales. Lender accounts cannot be self-registered; the demo lender is `01911000004`.
+
 Roadmap: orders + bKash escrow (Day 2), ML price model (Day 3), credit score (Day 4), crop-disease AI (Day 5), frontend integration (Day 6-7), deploy (Day 8).
 
 ## Deploy
@@ -72,6 +79,7 @@ React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons
 
 ## AI and third-party tool disclosure (rulebook 7.2)
 - The frontend prototype code was written with help from **Claude (Anthropic)**, an AI coding assistant.
+- The backend credit score and loan API were also written with help from Claude.
 - Sample data (prices, names, diagnoses) is illustrative and was drafted with AI help; it is not real user data.
 - Open-source libraries: React, Vite, Tailwind CSS, React Router, lucide-react. Font: Hind Siliguri (OFL).
 - Photos: free-to-use images from Pexels under the [Pexels licence](https://www.pexels.com/license/), by Shardar Tarikul Islam, Shuvrasankha Paul, Musaddek Sayek, K, Nirjon Nakib and Simon Reza (see `src/photos.js`). They are real photographs, not AI-generated.

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import listingRoutes from "./routes/listings.js";
+import creditRoutes from "./routes/credit.js";
 
 export function createApp(db) {
   const app = express();
@@ -10,6 +11,7 @@ export function createApp(db) {
   app.get("/api/health", (_req, res) => res.json({ ok: true, service: "krishi-bondhu-api" }));
   app.use("/api/auth", authRoutes(db));
   app.use("/api/listings", listingRoutes(db));
+  app.use("/api/credit", creditRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {
     console.error(err);
