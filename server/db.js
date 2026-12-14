@@ -8,6 +8,10 @@ export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  // Databases created before orders had cancelled_by need the column added.
+  if (!db.prepare("PRAGMA table_info(orders)").all().some((c) => c.name === "cancelled_by")) {
+    db.exec("ALTER TABLE orders ADD COLUMN cancelled_by INTEGER REFERENCES users(id)");
+  }
   return db;
 }
 
@@ -63,6 +67,7 @@ CREATE TABLE IF NOT EXISTS orders (
   amount REAL NOT NULL,
   status TEXT NOT NULL DEFAULT 'placed'
     CHECK (status IN ('placed','paid_escrow','in_transit','delivered','released','cancelled')),
+  cancelled_by INTEGER REFERENCES users(id),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

@@ -19,7 +19,7 @@ export function creditScore(db, farmer) {
   const cancelled = db
     .prepare(
       `SELECT COUNT(*) AS n FROM orders o JOIN listings l ON l.id = o.listing_id
-       WHERE l.farmer_id = ? AND o.status = 'cancelled' AND o.created_at >= datetime('now', ?)`
+       WHERE l.farmer_id = ? AND o.status = 'cancelled' AND o.cancelled_by = l.farmer_id AND o.created_at >= datetime('now', ?)`
     )
     .get(farmer.id, since).n;
   const activeMonths = db

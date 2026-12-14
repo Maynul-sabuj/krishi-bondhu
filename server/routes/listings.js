@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { suggestPrice } from "../pricing.js";
+import { AVAILABLE_SQL } from "./orders.js";
 
 export default function listingRoutes(db) {
   const r = Router();
@@ -9,7 +10,7 @@ export default function listingRoutes(db) {
     const { crop, district } = req.query;
     const rows = db
       .prepare(
-        `SELECT l.*, u.name AS farmer_name FROM listings l JOIN users u ON u.id = l.farmer_id
+        `SELECT l.*, u.name AS farmer_name, ${AVAILABLE_SQL} AS available FROM listings l JOIN users u ON u.id = l.farmer_id
          WHERE l.status = 'active' AND (? IS NULL OR lower(l.crop_en) = lower(?))
            AND (? IS NULL OR l.district = ?)
          ORDER BY l.created_at DESC, l.id DESC`
