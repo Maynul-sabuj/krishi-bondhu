@@ -11,7 +11,7 @@
     "fetch-photos": "node scripts/fetch-photos.mjs",
     "server": "node --watch server/index.js",
     "server:start": "node server/index.js",
-    "test:server": "node --test server/test/api.test.js"
+    "test:server": "node --test server/test/*.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

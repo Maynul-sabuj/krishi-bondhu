@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { normalizePhone, issueOtp, checkOtp, signToken, requireAuth } from "../auth.js";
 
-const ROLES = ["farmer", "buyer", "worker", "expert", "lender"];
+// Lenders can read farmers' credit data, so they are added by an admin, never self-registered.
+const SIGNUP_ROLES = ["farmer", "buyer", "worker", "expert"];
 
 export default function authRoutes(db) {
   const r = Router();
@@ -23,7 +24,7 @@ export default function authRoutes(db) {
     let user = db.prepare("SELECT * FROM users WHERE phone = ?").get(phone);
     if (!user) {
       const { name, gender, district, role } = req.body ?? {};
-      if (!name?.trim() || !ROLES.includes(role)) {
+      if (!name?.trim() || !SIGNUP_ROLES.includes(role)) {
         return res.status(422).json({ error: "New account: name and role are required", needsSignup: true });
       }
       const info = db

@@ -13,6 +13,19 @@ export function seed(db) {
   addL.run(rahim, "টমেটো", "Tomato", "A", 450, "kg", 26, "Jhenaidah");
   addL.run(salma, "বেগুন", "Brinjal", "A", 300, "kg", 31, "Jashore");
 
+  addUser.run("01911000004", "BRAC Microfinance (Jhenaidah)", null, "Jhenaidah", "lender");
+
+  // Demo sales history for Rahim, so the credit score has something to read.
+  const sold = db.prepare(
+    `INSERT INTO listings (farmer_id, crop_bn, crop_en, grade, qty, unit, price, district, status) VALUES (?,?,?,?,?,?,?,?,'sold')`
+  ).run(rahim, "আলু", "Potato", "A", 2400, "kg", 20, "Jhenaidah").lastInsertRowid;
+  const buyer = db.prepare("SELECT id FROM users WHERE phone = '01811000003'").get().id;
+  const addOrder = db.prepare(
+    "INSERT INTO orders (listing_id, buyer_id, qty, amount, status, created_at) VALUES (?, ?, ?, ?, 'released', datetime('now', ?))"
+  );
+  for (let i = 0; i < 8; i++) addOrder.run(sold, buyer, 300, 6000, `-${i * 20} days`);
+  db.prepare("UPDATE users SET created_at = datetime('now', '-9 months') WHERE id = ?").run(rahim);
+
   const base = { Tomato: 26, Brinjal: 31, Potato: 19, "Green chilli": 95 };
   const addP = db.prepare("INSERT INTO market_prices (crop_en, district, price, observed_on) VALUES (?,?,?,date('now', ?))");
   for (const [crop, p] of Object.entries(base)) {
