@@ -4,9 +4,13 @@ import { dashboardStats, weather, buyerRequests, orders, credit, trackSteps } fr
 import { useLang } from "../i18n";
 import { PhotoBg } from "../components/Photo";
 import { farmer } from "../data";
+import { liveUser, useApi } from "../api";
 
 export default function Dashboard() {
   const { t, n, tk } = useLang();
+  const { data: live } = useApi(liveUser("farmer") ? "/credit/score" : null);
+  // Signed in to the backend: show the real score in place of the sample one.
+  const stats = dashboardStats.map((s) => (live && s.label[1] === "Credit score" ? { ...s, value: { num: live.score }, delta: live.band } : s));
   const val = (v) => (v.tk !== undefined ? tk(v.tk) : `${n(v.num)}${v.unit ? (v.unit[0] === "%" ? "%" : " " + t(v.unit)) : ""}`);
   return (
     <>
@@ -23,7 +27,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {dashboardStats.map((s) => (
+        {stats.map((s) => (
           <div key={s.label[1]} className="card p-5">
             <div className="text-sm text-slate-500">{t(s.label)}</div>
             <div className="mt-1 text-2xl font-bold text-leaf-900">{val(s.value)}</div>

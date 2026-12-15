@@ -6,12 +6,19 @@ import { Modal } from "../components/ui";
 import { loanApplicants } from "../data2";
 import { credit } from "../data";
 import { useLang, LangToggle } from "../i18n";
+import { liveUser } from "../api";
+import LiveLender from "../components/LiveLender";
 
 const riskCls = { low: "bg-leaf-100 text-leaf-700", medium: "bg-paddy-100 text-soil-700", high: "bg-red-50 text-red-600" };
 const riskTxt = { low: ["কম ঝুঁকি", "Low risk"], medium: ["মাঝারি", "Medium"], high: ["বেশি ঝুঁকি", "High risk"] };
 const statusTxt = { pending: ["অপেক্ষমাণ", "Pending"], approved: ["অনুমোদিত", "Approved"], review: ["পর্যালোচনা", "In review"], declined: ["বাতিল", "Declined"] };
 
 export default function Lender() {
+  const user = liveUser("lender");
+  return user ? <LiveLender user={user} /> : <SampleLender />;
+}
+
+function SampleLender() {
   const { t, n, tk } = useLang();
   const [apps, setApps] = useState(loanApplicants);
   const [open, setOpen] = useState(null);

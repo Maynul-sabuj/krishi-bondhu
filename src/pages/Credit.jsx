@@ -4,8 +4,14 @@ import { PageTitle } from "../components/Layout";
 import { credit } from "../data";
 import { useLang } from "../i18n";
 import { CreditArt } from "../components/Art";
+import { liveUser } from "../api";
+import LiveCredit from "../components/LiveCredit";
 
 export default function Credit() {
+  return liveUser("farmer") ? <LiveCredit /> : <SampleCredit />;
+}
+
+function SampleCredit() {
   const { t, n, tk } = useLang();
   const [applied, setApplied] = useState(null);
   const pct = ((credit.score - 300) / 600) * 100;
