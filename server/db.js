@@ -89,6 +89,29 @@ CREATE TABLE IF NOT EXISTS loan_applications (
   decided_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS auctions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  crop_bn TEXT NOT NULL,
+  crop_en TEXT NOT NULL,
+  grade TEXT NOT NULL CHECK (grade IN ('A','B','C')),
+  qty REAL NOT NULL CHECK (qty > 0),
+  unit TEXT NOT NULL DEFAULT 'kg',
+  start_price REAL NOT NULL CHECK (start_price > 0),
+  reserve_price REAL NOT NULL,
+  step REAL NOT NULL CHECK (step > 0),
+  ends_at INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'live' CHECK (status IN ('live','sold','unsold')),
+  order_id INTEGER REFERENCES orders(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS bids (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  auction_id INTEGER NOT NULL REFERENCES auctions(id),
+  buyer_id INTEGER NOT NULL REFERENCES users(id),
+  amount REAL NOT NULL CHECK (amount > 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Gavel, Clock, MapPin, TrendingUp, CheckCircle2, Plus, Users } from "lucide-react";
 import { PageTitle } from "../components/Layout";
 import { Field, inputCls } from "../components/ui";
 import { auctions, bidHistory } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveAuctions from "../components/LiveAuctions";
 
 function useCountdown(sec) {
   const [left, setLeft] = useState(sec);
@@ -20,6 +22,15 @@ function Countdown({ sec }) {
 }
 
 export default function Auctions() {
+  return liveUser("farmer") ? (
+    <>
+      <PageTitle title={["কৃষি নিলাম", "Crop auctions"]} sub={["আপনার বড় লট নিলামে তুলুন", "Auction your bulk lots"]} />
+      <LiveAuctions role="farmer" />
+    </>
+  ) : <SampleAuctions />;
+}
+
+function SampleAuctions() {
   const { t, n, tk } = useLang();
   const [tab, setTab] = useState("live");
   return (
@@ -82,6 +93,10 @@ function CreateAuction({ onDone }) {
 }
 
 export function AuctionDetail() {
+  return liveUser("farmer") ? <Navigate to="/app/auctions" replace /> : <SampleAuctionDetail />;
+}
+
+function SampleAuctionDetail() {
   const { id } = useParams();
   const { t, n, tk } = useLang();
   const a = auctions.find((x) => String(x.id) === id) ?? auctions[0];

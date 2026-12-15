@@ -68,6 +68,12 @@ npm run test:server   # API tests
 | `POST /api/orders` | Buyer orders from a listing: `listing_id`, `qty` |
 | `GET /api/orders`, `GET /api/orders/:id` | Orders where you are the buyer or the farmer |
 | `POST /api/orders/:id/:action` | `pay` and `confirm` (buyer), `ship` and `deliver` (farmer), `cancel` (either, before shipping) |
+| `GET /api/auctions` | Buyers see all auctions, farmers see their own |
+| `POST /api/auctions` | Farmer starts an auction (up to 72 hours) |
+| `POST /api/auctions/:id/bids` | Buyer bids at least the top bid plus the increment |
+| `POST /api/auctions/:id/close` | Farmer ends their auction now |
+
+When an auction ends with the reserve price met, the top bid becomes a normal order. Expired auctions are settled on the next auction request.
 
 Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payment is simulated**; no money moves and bKash is not connected yet.
 
@@ -78,7 +84,7 @@ Roadmap: real bKash escrow, ML price model (Day 3), credit score (Day 4), crop-d
 ## Run the app with the backend
 Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.
 
-Login, Market (sell, listings, my orders), the Buyer screen, Credit, the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
+Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
 
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
@@ -89,7 +95,7 @@ React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons
 
 ## AI and third-party tool disclosure (rulebook 7.2)
 - The frontend prototype code was written with help from **Claude (Anthropic)**, an AI coding assistant.
-- The backend credit score, loan and order APIs, and their connection to the screens, were also written with help from Claude.
+- The backend credit score, loan, order and auction APIs, and their connection to the screens, were also written with help from Claude.
 - Sample data (prices, names, diagnoses) is illustrative and was drafted with AI help; it is not real user data.
 - Open-source libraries: React, Vite, Tailwind CSS, React Router, lucide-react. Font: Hind Siliguri (OFL).
 - Photos: free-to-use images from Pexels under the [Pexels licence](https://www.pexels.com/license/), by Shardar Tarikul Islam, Shuvrasankha Paul, Musaddek Sayek, K, Nirjon Nakib and Simon Reza (see `src/photos.js`). They are real photographs, not AI-generated.

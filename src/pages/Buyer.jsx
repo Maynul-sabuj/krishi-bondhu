@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, liveUser } from "../api";
 import LiveOrders from "../components/LiveOrders";
+import LiveAuctions from "../components/LiveAuctions";
 import { Link } from "react-router-dom";
 import { ShoppingCart, CheckCircle2, X , LogOut } from "lucide-react";
 import { Logo } from "../components/Layout";
@@ -50,6 +51,8 @@ export default function Buyer() {
         <ListingGrid onBuy={setItem} live={Boolean(user)} version={version} />
         {user && (
           <>
+            <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("নিলাম", "Auctions")}</h2>
+            <LiveAuctions role="buyer" />
             <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("আমার অর্ডার", "My orders")}</h2>
             <LiveOrders key={version} role="buyer" />
           </>
