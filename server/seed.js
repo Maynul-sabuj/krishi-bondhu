@@ -18,6 +18,8 @@ export function seed(db) {
   const addWorker = db.prepare("INSERT INTO worker_profiles (user_id, wage, skills, available) VALUES (?, ?, ?, ?)");
   addWorker.run(karim, 600, "[0,2,3]", 1);
   addWorker.run(jashim, 550, "[1,4,5]", 1);
+  const tanzila = addUser.run("01511000007", "Tanzila Rahman", "female", "Jhenaidah", "expert").lastInsertRowid;
+  db.prepare("INSERT INTO expert_profiles (user_id, field, verified) VALUES (?, ?, 1)").run(tanzila, "Plant pathology");
   addUser.run("01911000004", "BRAC Microfinance (Jhenaidah)", null, "Jhenaidah", "lender");
 
   // Demo sales history for Rahim, so the credit score has something to read.

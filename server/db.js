@@ -129,6 +129,22 @@ CREATE TABLE IF NOT EXISTS hire_requests (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','cancelled','completed')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS expert_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  field TEXT NOT NULL DEFAULT 'General agronomy',
+  verified INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS consultations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  expert_id INTEGER NOT NULL REFERENCES users(id),
+  crop TEXT NOT NULL,
+  question TEXT NOT NULL,
+  reply TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  answered_at TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;

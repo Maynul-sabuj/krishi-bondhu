@@ -6,7 +6,7 @@ import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
 import { PhotoBg } from "../components/Photo";
 
-const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", lender: "01911000004" }; // seeded accounts
+const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004" }; // seeded accounts
 const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender" };
 
 const roles = [

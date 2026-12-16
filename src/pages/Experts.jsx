@@ -4,8 +4,14 @@ import { PageTitle } from "../components/Layout";
 import { Modal, Rating, Field, inputCls } from "../components/ui";
 import { expertList } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveExperts from "../components/LiveExperts";
 
 export default function Experts() {
+  return liveUser("farmer") ? <LiveExperts /> : <SampleExperts />;
+}
+
+function SampleExperts() {
   const { t, n, tk } = useLang();
   const [pick, setPick] = useState(null);
   const [mode, setMode] = useState("call");

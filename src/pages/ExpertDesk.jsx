@@ -4,12 +4,19 @@ import { RoleHeader } from "../components/Layout";
 import { Modal } from "../components/ui";
 import { expertMe, expertRequests, expertSchedule, replyTemplates } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveExpertDesk from "../components/LiveExpertDesk";
 
 const modeIcon = { call: Phone, video: Video, chat: MessageCircle };
 const modeTxt = { call: ["ফোন কল", "Phone call"], video: ["ভিডিও কল", "Video call"], chat: ["চ্যাট", "Chat"] };
 
 // Expert (agronomist / plant doctor) dashboard. Prototype only: sample data.
 export default function ExpertDesk() {
+  const user = liveUser("expert");
+  return user ? <LiveExpertDesk user={user} /> : <SampleExpertDesk />;
+}
+
+function SampleExpertDesk() {
   const { t, n, tk } = useLang();
   const [reqs, setReqs] = useState(expertRequests);
   const [online, setOnline] = useState(true);
