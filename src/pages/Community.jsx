@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Heart, MessageCircle, Share2, ImagePlus, BadgeCheck, Send } from "lucide-react";
 import { PageTitle } from "../components/Layout";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveCommunity from "../components/LiveCommunity";
 
 const seed = [
   { id: 1, who: ["করিম মিয়া", "Karim Mia"], place: ["মুন্সীগঞ্জ", "Munshiganj"], ago: ["২ ঘণ্টা আগে", "2 h ago"], img: "🥔", tag: ["প্রশ্ন", "Question"],
@@ -14,6 +16,10 @@ const seed = [
 ];
 
 export default function Community() {
+  return liveUser("farmer") ? <LiveCommunity /> : <SampleCommunity />;
+}
+
+function SampleCommunity() {
   const { t, n } = useLang();
   const [posts, setPosts] = useState(seed);
   const [liked, setLiked] = useState({});

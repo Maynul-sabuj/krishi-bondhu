@@ -166,6 +166,25 @@ CREATE TABLE IF NOT EXISTS warehouse_bookings (
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS community_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author_id INTEGER NOT NULL REFERENCES users(id),
+  tag TEXT NOT NULL CHECK (tag IN ('question','success','market')),
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS community_replies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL REFERENCES community_posts(id),
+  author_id INTEGER NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS community_likes (
+  post_id INTEGER NOT NULL REFERENCES community_posts(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  PRIMARY KEY (post_id, user_id)
+);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;
