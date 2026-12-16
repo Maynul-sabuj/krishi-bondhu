@@ -145,6 +145,27 @@ CREATE TABLE IF NOT EXISTS consultations (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   answered_at TEXT
 );
+CREATE TABLE IF NOT EXISTS warehouses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name_bn TEXT NOT NULL, name_en TEXT NOT NULL,
+  place_bn TEXT NOT NULL, place_en TEXT NOT NULL,
+  owner_bn TEXT NOT NULL, owner_en TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('dry','cold')),
+  cap REAL NOT NULL CHECK (cap > 0),
+  per_ton_month INTEGER NOT NULL CHECK (per_ton_month > 0),
+  feats TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS warehouse_bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  tons REAL NOT NULL CHECK (tons > 0),
+  months INTEGER NOT NULL CHECK (months BETWEEN 1 AND 12),
+  rent REAL NOT NULL,
+  end_date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;

@@ -87,6 +87,11 @@ Wages are simulated. Demo worker: `01611000005`.
 | `GET/PUT /api/experts/me` | Expert's own profile |
 
 Advice is written only (no calls or video). Experts who sign up themselves stay hidden until `verified` is set to 1 in the `expert_profiles` table. Demo expert: `01511000007`.
+| `GET /api/warehouses` | Farmer lists warehouses with free space |
+| `POST /api/warehouses/bookings` | Reserve space: `warehouse_id`, `tons`, `months` (1 to 12) |
+| `GET /api/warehouses/bookings`, `POST .../:id/cancel` | Your bookings, and cancel one |
+
+Warehouses are demo listings, and space is reserved at once (no owner approval step yet). Rent is simulated.
 
 Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payment is simulated**; no money moves and bKash is not connected yet.
 
@@ -97,7 +102,7 @@ Roadmap: real bKash escrow, ML price model (Day 3), credit score (Day 4), crop-d
 ## Run the app with the backend
 Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.
 
-Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour and Experts (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
+Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour, Experts and Warehouse (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
 
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
@@ -108,7 +113,7 @@ React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons
 
 ## AI and third-party tool disclosure (rulebook 7.2)
 - The frontend prototype code was written with help from **Claude (Anthropic)**, an AI coding assistant.
-- The backend credit score, loan, order, auction, labour and expert APIs, and their connection to the screens, were also written with help from Claude.
+- The backend credit score, loan, order, auction, labour, expert and warehouse APIs, and their connection to the screens, were also written with help from Claude.
 - Sample data (prices, names, diagnoses) is illustrative and was drafted with AI help; it is not real user data.
 - Open-source libraries: React, Vite, Tailwind CSS, React Router, lucide-react. Font: Hind Siliguri (OFL).
 - Photos: free-to-use images from Pexels under the [Pexels licence](https://www.pexels.com/license/), by Shardar Tarikul Islam, Shuvrasankha Paul, Musaddek Sayek, K, Nirjon Nakib and Simon Reza (see `src/photos.js`). They are real photographs, not AI-generated.

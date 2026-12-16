@@ -20,6 +20,13 @@ export function seed(db) {
   addWorker.run(jashim, 550, "[1,4,5]", 1);
   const tanzila = addUser.run("01511000007", "Tanzila Rahman", "female", "Jhenaidah", "expert").lastInsertRowid;
   db.prepare("INSERT INTO expert_profiles (user_id, field, verified) VALUES (?, ?, 1)").run(tanzila, "Plant pathology");
+  // Demo warehouses (illustrative, not real businesses).
+  const addW = db.prepare(
+    "INSERT INTO warehouses (name_bn, name_en, place_bn, place_en, owner_bn, owner_en, type, cap, per_ton_month, feats) VALUES (?,?,?,?,?,?,?,?,?,?)"
+  );
+  addW.run("রহমান কৃষি গুদাম", "Rahman Agri Warehouse", "যশোর", "Jashore", "আব্দুর রহমান", "Abdur Rahman", "dry", 100, 450, JSON.stringify([["২৪/৭ নিরাপত্তা", "24/7 security"], ["সিসিটিভি", "CCTV"], ["কীটপতঙ্গ নিয়ন্ত্রণ", "Pest control"]]));
+  addW.run("নর্থ বেঙ্গল কোল্ড স্টোরেজ", "North Bengal Cold Storage", "বগুড়া", "Bogura", "মো. কামাল", "Md. Kamal", "cold", 500, 1200, JSON.stringify([["২–৪°C তাপমাত্রা", "2–4°C"], ["জেনারেটর ব্যাকআপ", "Generator backup"], ["বীমা", "Insured"]]));
+  addW.run("সবজি কোল্ড চেইন হাব", "Vegetable Cold Chain Hub", "ঝিনাইদহ", "Jhenaidah", "কৃষক সমবায়", "Farmers' co-op", "cold", 60, 1400, JSON.stringify([["৪–৮°C সবজি কক্ষ", "4–8°C veg room"], ["শেয়ার্ড ভ্যান", "Shared van pickup"]]));
   addUser.run("01911000004", "BRAC Microfinance (Jhenaidah)", null, "Jhenaidah", "lender");
 
   // Demo sales history for Rahim, so the credit score has something to read.

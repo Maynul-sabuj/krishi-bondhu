@@ -4,8 +4,14 @@ import { PageTitle } from "../components/Layout";
 import { Modal, Field, inputCls } from "../components/ui";
 import { warehouses } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveWarehouse from "../components/LiveWarehouse";
 
 export default function Warehouse() {
+  return liveUser("farmer") ? <LiveWarehouse /> : <SampleWarehouse />;
+}
+
+function SampleWarehouse() {
   const { t, n, tk } = useLang();
   const [type, setType] = useState("all");
   const [book, setBook] = useState(null);

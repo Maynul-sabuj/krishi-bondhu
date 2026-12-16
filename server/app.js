@@ -7,6 +7,7 @@ import orderRoutes from "./routes/orders.js";
 import auctionRoutes from "./routes/auctions.js";
 import labourRoutes from "./routes/labour.js";
 import expertRoutes from "./routes/experts.js";
+import warehouseRoutes from "./routes/warehouses.js";
 
 export function createApp(db) {
   const app = express();
@@ -20,6 +21,7 @@ export function createApp(db) {
   app.use("/api/auctions", auctionRoutes(db));
   app.use("/api/labour", labourRoutes(db));
   app.use("/api/experts", expertRoutes(db));
+  app.use("/api/warehouses", warehouseRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {
     console.error(err);
