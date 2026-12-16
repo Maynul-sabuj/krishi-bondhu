@@ -112,6 +112,23 @@ CREATE TABLE IF NOT EXISTS bids (
   amount REAL NOT NULL CHECK (amount > 0),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS worker_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  wage INTEGER NOT NULL DEFAULT 600 CHECK (wage BETWEEN 100 AND 5000),
+  skills TEXT NOT NULL DEFAULT '[]',
+  available INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS hire_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  worker_id INTEGER NOT NULL REFERENCES users(id),
+  skill INTEGER NOT NULL,
+  start_date TEXT NOT NULL,
+  days INTEGER NOT NULL CHECK (days > 0),
+  wage INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','cancelled','completed')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;

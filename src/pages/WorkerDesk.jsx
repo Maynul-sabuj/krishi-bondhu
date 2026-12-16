@@ -3,9 +3,16 @@ import { Wallet, Briefcase, Star, CalendarDays, MapPin, Check, X, Phone } from "
 import { RoleHeader } from "../components/Layout";
 import { worker, workerJobs, workerWeek, workerPayouts } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveWorker from "../components/LiveWorker";
 
 // Labour (shromik) dashboard. Prototype only: sample data, nothing is saved.
 export default function WorkerDesk() {
+  const user = liveUser("worker");
+  return user ? <LiveWorker user={user} /> : <SampleWorkerDesk />;
+}
+
+function SampleWorkerDesk() {
   const { t, n, tk } = useLang();
   const [jobs, setJobs] = useState(workerJobs);
   const [available, setAvailable] = useState(true);

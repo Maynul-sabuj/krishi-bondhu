@@ -4,8 +4,14 @@ import { PageTitle } from "../components/Layout";
 import { Modal, Rating, Field, inputCls } from "../components/ui";
 import { workers, skills } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveLabour from "../components/LiveLabour";
 
 export default function Labour() {
+  return liveUser("farmer") ? <LiveLabour /> : <SampleLabour />;
+}
+
+function SampleLabour() {
   const { t, n, tk } = useLang();
   const [skill, setSkill] = useState(-1);
   const [q, setQ] = useState("");

@@ -13,6 +13,11 @@ export function seed(db) {
   addL.run(rahim, "টমেটো", "Tomato", "A", 450, "kg", 26, "Jhenaidah");
   addL.run(salma, "বেগুন", "Brinjal", "A", 300, "kg", 31, "Jashore");
 
+  const karim = addUser.run("01611000005", "Abdul Karim", "male", "Jashore", "worker").lastInsertRowid;
+  const jashim = addUser.run("01611000006", "Md. Jashim", "male", "Jhenaidah", "worker").lastInsertRowid;
+  const addWorker = db.prepare("INSERT INTO worker_profiles (user_id, wage, skills, available) VALUES (?, ?, ?, ?)");
+  addWorker.run(karim, 600, "[0,2,3]", 1);
+  addWorker.run(jashim, 550, "[1,4,5]", 1);
   addUser.run("01911000004", "BRAC Microfinance (Jhenaidah)", null, "Jhenaidah", "lender");
 
   // Demo sales history for Rahim, so the credit score has something to read.
