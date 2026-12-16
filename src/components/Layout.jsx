@@ -3,6 +3,7 @@ import { useState } from "react";
 import { LayoutDashboard, Store, Landmark, Target, Menu, X, Sprout, Bell, Gavel, Users, Warehouse, GraduationCap, UserRound, Bot, MessagesSquare, CircleUser, LogOut } from "lucide-react";
 import { farmer } from "../data";
 import { liveUser } from "../api";
+import NotificationBell from "./NotificationBell";
 import { useLang, LangToggle } from "../i18n";
 
 const nav = [
@@ -78,7 +79,7 @@ export default function Layout() {
             <div className="flex items-center gap-2 sm:gap-3">
               <LangToggle />
               <span className="chip hidden bg-leaf-100 text-leaf-700 sm:inline-flex">{t("কৃষক", "Farmer")}</span>
-              <button className="relative rounded-full p-2 hover:bg-slate-100" aria-label="Notifications"><Bell size={18} /><span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" /></button>
+              {user ? <NotificationBell /> : <button className="relative rounded-full p-2 hover:bg-slate-100" aria-label="Notifications"><Bell size={18} /><span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" /></button>}
               <Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50" aria-label="Log out"><LogOut size={15} /><span className="hidden sm:inline">{t("লগআউট", "Log out")}</span></Link>
             </div>
           </header>
@@ -104,7 +105,7 @@ export function RoleHeader({ chip, chipCls = "bg-blue-50 text-blue-700" }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-3">
       <Logo />
-      <div className="flex flex-wrap items-center gap-3"><LangToggle /><span className={`chip ${chipCls}`}>{t(chip)}</span><Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15} /> {t("লগআউট", "Log out")}</Link></div>
+      <div className="flex flex-wrap items-center gap-3"><LangToggle /><NotificationBell /><span className={`chip ${chipCls}`}>{t(chip)}</span><Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15} /> {t("লগআউট", "Log out")}</Link></div>
     </header>
   );
 }

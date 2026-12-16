@@ -97,6 +97,9 @@ Warehouses are demo listings, and space is reserved at once (no owner approval s
 | `DELETE /api/community/posts/:id` | Delete your own post |
 
 Replies from verified experts show a badge. There is no moderation yet beyond a limit of 10 posts per hour per user.
+| `GET /api/notifications`, `POST .../read-all`, `POST .../:id/read` | Your notifications and unread count |
+
+Notifications are created for new orders and order steps, auction bids, outbids and results, loan applications and decisions, hire requests and replies, expert questions and answers, and replies to your community posts. The bell in each header refreshes every 15 seconds; there is no SMS or push yet.
 
 Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payment is simulated**; no money moves and bKash is not connected yet.
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { creditScore } from "../credit.js";
+import { notify, notifyRole } from "../notify.js";
 
 const toJson = ({ score_snapshot, ...row }) => ({ ...row, credit: JSON.parse(score_snapshot) });
 
@@ -41,6 +42,7 @@ export default function creditRoutes(db) {
     const info = db
       .prepare("INSERT INTO loan_applications (farmer_id, amount, purpose, score_snapshot) VALUES (?, ?, ?, ?)")
       .run(req.user.id, amount, purpose.trim(), JSON.stringify(credit));
+    notifyRole(db, "lender", "loan_new", { id: info.lastInsertRowid, amount, name: req.user.name });
     res.status(201).json({ application: toJson(byId.get(info.lastInsertRowid)) });
   });
 
@@ -54,7 +56,9 @@ export default function creditRoutes(db) {
       )
       .run(status, req.user.id, req.params.id);
     if (!info.changes) return res.status(404).json({ error: "No pending application with that id" });
-    res.json({ application: toJson(byId.get(req.params.id)) });
+    const decided = byId.get(req.params.id);
+    notify(db, decided.farmer_id, "loan_decided", { id: decided.id, status, amount: decided.amount });
+    res.json({ application: toJson(decided) });
   });
 
   return r;

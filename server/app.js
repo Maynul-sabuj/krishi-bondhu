@@ -9,6 +9,7 @@ import labourRoutes from "./routes/labour.js";
 import expertRoutes from "./routes/experts.js";
 import warehouseRoutes from "./routes/warehouses.js";
 import communityRoutes from "./routes/community.js";
+import notificationRoutes from "./routes/notifications.js";
 
 export function createApp(db) {
   const app = express();
@@ -24,6 +25,7 @@ export function createApp(db) {
   app.use("/api/experts", expertRoutes(db));
   app.use("/api/warehouses", warehouseRoutes(db));
   app.use("/api/community", communityRoutes(db));
+  app.use("/api/notifications", notificationRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {
     console.error(err);

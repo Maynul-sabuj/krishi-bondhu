@@ -185,6 +185,15 @@ CREATE TABLE IF NOT EXISTS community_likes (
   user_id INTEGER NOT NULL REFERENCES users(id),
   PRIMARY KEY (post_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL,
+  params TEXT NOT NULL DEFAULT '{}',
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, crop_en);
 `;

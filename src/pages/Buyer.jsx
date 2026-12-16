@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, liveUser } from "../api";
 import LiveOrders from "../components/LiveOrders";
 import LiveAuctions from "../components/LiveAuctions";
+import NotificationBell from "../components/NotificationBell";
 import { Link } from "react-router-dom";
 import { ShoppingCart, CheckCircle2, X , LogOut } from "lucide-react";
 import { Logo } from "../components/Layout";
@@ -36,6 +37,7 @@ export default function Buyer() {
         <Logo />
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle />
+          {user && <NotificationBell />}
           <span className="chip bg-blue-50 text-blue-700">{user ? t(`ক্রেতা: ${user.name}`, `Buyer: ${user.name}`) : t("ক্রেতা: স্বপ্ন সুপারশপ", "Buyer: Shwapno Supershop")}</span>
           <Link to="/login" className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15} /> {t("লগআউট", "Log out")}</Link>
         </div>

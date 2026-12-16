@@ -1,6 +1,7 @@
 // Farmer community: posts, replies and likes. Replies from verified experts carry a badge.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { notify } from "../notify.js";
 
 const TAGS = ["question", "success", "market"];
 const text = (v, max) => typeof v === "string" && v.trim().length > 0 && v.trim().length <= max;
@@ -9,7 +10,7 @@ export default function communityRoutes(db) {
   const r = Router();
   r.use(requireAuth(db, "farmer", "expert"));
 
-  const postById = db.prepare("SELECT id FROM community_posts WHERE id = ?");
+  const postById = db.prepare("SELECT id, author_id FROM community_posts WHERE id = ?");
 
   r.get("/posts", (req, res) => {
     const posts = db
@@ -47,9 +48,11 @@ export default function communityRoutes(db) {
   });
 
   r.post("/posts/:id/replies", (req, res) => {
-    if (!postById.get(req.params.id)) return res.status(404).json({ error: "Post not found" });
+    const post = postById.get(req.params.id);
+    if (!post) return res.status(404).json({ error: "Post not found" });
     if (!text(req.body?.body, 500)) return res.status(400).json({ error: "Write a reply (up to 500 characters)" });
     const info = db.prepare("INSERT INTO community_replies (post_id, author_id, body) VALUES (?, ?, ?)").run(req.params.id, req.user.id, req.body.body.trim());
+    if (post.author_id !== req.user.id) notify(db, post.author_id, "post_reply", { id: post.id, name: req.user.name });
     res.status(201).json({ id: info.lastInsertRowid });
   });
 

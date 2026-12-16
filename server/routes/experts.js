@@ -2,6 +2,7 @@
 // Experts who sign up themselves are not listed until `verified` is set to 1 by an admin.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { notify } from "../notify.js";
 
 const text = (v, max) => typeof v === "string" && v.trim().length > 0 && v.trim().length <= max;
 
@@ -63,6 +64,7 @@ export default function expertRoutes(db) {
     const info = db
       .prepare("INSERT INTO consultations (farmer_id, expert_id, crop, question) VALUES (?, ?, ?, ?)")
       .run(req.user.id, expert_id, crop.trim(), question.trim());
+    notify(db, expert_id, "ask_new", { id: info.lastInsertRowid, name: req.user.name, crop: crop.trim() });
     res.status(201).json({ consultation: byId.get(info.lastInsertRowid) });
   });
 
@@ -74,6 +76,7 @@ export default function expertRoutes(db) {
     const reply = req.body?.reply;
     if (!text(reply, 2000)) return res.status(400).json({ error: "reply is required (up to 2000 characters)" });
     db.prepare("UPDATE consultations SET reply = ?, status = 'answered', answered_at = datetime('now') WHERE id = ?").run(reply.trim(), c.id);
+    notify(db, c.farmer_id, "ask_reply", { id: c.id, name: req.user.name, crop: c.crop });
     res.json({ consultation: byId.get(c.id) });
   });
 

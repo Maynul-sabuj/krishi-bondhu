@@ -1,6 +1,7 @@
 // Orders with escrow. Money movement is SIMULATED until a bKash merchant integration exists.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { notify } from "../notify.js";
 
 // action -> who may do it, from which statuses, to which status
 const ACTIONS = {
@@ -53,6 +54,7 @@ export default function orderRoutes(db) {
       .prepare("INSERT INTO orders (listing_id, buyer_id, qty, amount) VALUES (?, ?, ?, ?)")
       .run(listing.id, req.user.id, qty, amount);
     if (qty === left) db.prepare("UPDATE listings SET status = 'sold' WHERE id = ?").run(listing.id);
+    notify(db, listing.farmer_id, "order_new", { id: info.lastInsertRowid, crop: listing.crop_en, crop_bn: listing.crop_bn });
     res.status(201).json({ order: byId.get(info.lastInsertRowid) });
   });
 
@@ -74,6 +76,7 @@ export default function orderRoutes(db) {
       action === "cancel" ? req.user.id : null,
       order.id
     );
+    notify(db, req.user.id === order.buyer_id ? order.farmer_id : order.buyer_id, "order_update", { id: order.id, status: rule.to });
     if (action === "cancel") {
       db.prepare("UPDATE listings SET status = 'active' WHERE id = ? AND status = 'sold'").run(order.listing_id);
     }

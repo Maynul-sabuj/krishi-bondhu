@@ -2,6 +2,7 @@
 // Wages are simulated like payments elsewhere: nothing is charged.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { notify } from "../notify.js";
 
 export const SKILL_COUNT = 6; // indexes into `skills` in src/data2.js
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -87,6 +88,7 @@ export default function labourRoutes(db) {
     const info = db
       .prepare("INSERT INTO hire_requests (farmer_id, worker_id, skill, start_date, days, wage) VALUES (?, ?, ?, ?, ?, ?)")
       .run(req.user.id, worker_id, skill, start_date, days, worker.wage);
+    notify(db, worker_id, "hire_new", { id: info.lastInsertRowid, name: req.user.name, days });
     res.status(201).json({ request: reqById.get(info.lastInsertRowid) });
   });
 
@@ -99,6 +101,7 @@ export default function labourRoutes(db) {
     if (rule.role !== req.user.role) return res.status(403).json({ error: "Not allowed for this role" });
     if (!rule.from.includes(hr.status)) return res.status(409).json({ error: `Cannot ${action} a request that is ${hr.status}` });
     db.prepare("UPDATE hire_requests SET status = ? WHERE id = ?").run(rule.to, hr.id);
+    notify(db, req.user.id === hr.farmer_id ? hr.worker_id : hr.farmer_id, "hire_update", { id: hr.id, status: rule.to, name: req.user.name });
     res.json({ request: reqById.get(hr.id) });
   });
 

@@ -1,6 +1,7 @@
 // Open auctions for bulk lots. The winning bid becomes a normal order, so escrow and credit apply to it.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { notify } from "../notify.js";
 
 const round = (v) => Math.round(v * 100) / 100;
 const positive = (v) => Number.isFinite(v) && v > 0;
@@ -31,8 +32,11 @@ export default function auctionRoutes(db) {
           .prepare("INSERT INTO orders (listing_id, buyer_id, qty, amount) VALUES (?, ?, ?, ?)")
           .run(listing.lastInsertRowid, top.buyer_id, a.qty, round(a.qty * top.amount));
         db.prepare("UPDATE auctions SET status = 'sold', order_id = ? WHERE id = ?").run(order.lastInsertRowid, a.id);
+        notify(db, a.farmer_id, "auction_sold", { id: a.id, crop: a.crop_en, crop_bn: a.crop_bn });
+        notify(db, top.buyer_id, "auction_won", { id: a.id, crop: a.crop_en, crop_bn: a.crop_bn });
       } else {
         db.prepare("UPDATE auctions SET status = 'unsold' WHERE id = ?").run(a.id);
+        notify(db, a.farmer_id, "auction_unsold", { id: a.id, crop: a.crop_en, crop_bn: a.crop_bn });
       }
       db.exec("COMMIT");
     } catch (e) {
@@ -97,7 +101,11 @@ export default function auctionRoutes(db) {
     const amount = req.body?.amount;
     const min = view(a, req.user).next_bid;
     if (!positive(amount) || amount < min) return res.status(409).json({ error: `Bid must be at least ${min}`, min });
+    const previous = bidsFor.get(a.id);
     db.prepare("INSERT INTO bids (auction_id, buyer_id, amount) VALUES (?, ?, ?)").run(a.id, req.user.id, round(amount));
+    const info = { id: a.id, crop: a.crop_en, crop_bn: a.crop_bn, amount: round(amount) };
+    notify(db, a.farmer_id, "auction_bid", info);
+    if (previous && previous.buyer_id !== req.user.id) notify(db, previous.buyer_id, "auction_outbid", info);
     res.status(201).json({ auction: view(a, req.user) });
   });
 
