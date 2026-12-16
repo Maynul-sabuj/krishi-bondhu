@@ -4,11 +4,13 @@
 
 A farmer-first platform for Bangladesh's small farmers, combining three solutions that feed each other:
 
-1. **Direct market (সরাসরি বাজার).** Farmers sell straight to supershops, mudi dokans and restaurants with an AI fair-price suggestion, escrow payment via bKash and local cold-van delivery tracking.
-2. **Krishi credit (কৃষি ক্রেডিট).** An explainable AI credit score built from platform sales history, mobile-money patterns, yield forecast and weather risk unlocks collateral-free, input-linked micro-loans from partner MFIs.
+1. **Direct market (সরাসরি বাজার).** Farmers sell straight to supershops, mudi dokans and restaurants with a fair-price suggestion, escrow payment (simulated for now, bKash planned) and delivery tracking.
+2. **Krishi credit (কৃষি ক্রেডিট).** An explainable credit score built from platform sales history (mobile-money, yield and weather data are planned) unlocks collateral-free micro-loans from lenders.
 3. **Crop doctor (ফসল ডাক্তার).** A photo of a sick plant gives a disease diagnosis, a Bangla treatment plan with correct dosage, and a link to local DAE experts, cutting chemical overuse.
 
-> **Round 1 status:** this repository contains **only the static frontend prototype and documentation**, as required by rulebook sections 3.2 and 5.3. All data is sample data. No backend, database, API integration or AI model exists yet; these will be written during the Dec 11–20 build window.
+> **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
+>
+> **Not built yet:** the crop doctor AI (the screen shows pre-written sample answers), real bKash payments, SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -27,12 +29,12 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/auctions` | Live crop auctions with countdown, and a form to start an auction |
 | `#/app/auctions/101` | Auction detail: place a bid, bid history |
 | `#/app/warehouse` | Book dry or cold storage space near you |
-| `#/app/labour` | Hire farm workers and machine crews, pay wages by bKash |
-| `#/app/experts` | Call, video or chat with agronomists and DAE officers |
+| `#/app/labour` | Hire farm workers (wages are simulated) |
+| `#/app/experts` | Ask a verified expert a written question (the sample screen also shows call and video) |
 | `#/app/learn` | Short Bangla video courses with progress and certificates |
 | `#/app/community` | Farmer posts, questions and expert replies |
 | `#/app/profile` | Farmer profile, data-sharing consent, activity |
-| `#/labour` | Farm worker dashboard: job requests, availability, weekly schedule, wage, bKash payments |
+| `#/labour` | Farm worker dashboard: job requests, availability, skills and daily wage |
 | `#/expert` | Expert dashboard: farmer consultation requests with the AI scan, reply with advice, schedule, local disease trend |
 | `#/lender` | Lender (MFI) dashboard: loan applications with explainable scores, approve or decline |
 | `#/buyer` | Buyer view: browse farm listings and place an order |
@@ -46,8 +48,8 @@ npm run build    # static site in dist/
 ```
 
 
-## Backend (build window, Day 1)
-Express 5 + SQLite (Node's built-in `node:sqlite`, Node 22+). Code lives in `server/`.
+## Backend
+Express 5 + SQLite (Node's built-in `node:sqlite`, Node 22.13 or newer). Code lives in `server/`.
 ```bash
 npm run server        # API on http://localhost:3001 (auto-seeds demo data)
 npm run test:server   # API tests
@@ -105,7 +107,7 @@ Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payme
 
 The credit score is a rule-based scorecard (`server/credit.js`), not a trained model. It uses platform sales, order completion and membership time only. Mobile-money, yield and weather data are not included yet. A loan needs at least 3 completed sales. Lender accounts cannot be self-registered; the demo lender is `01911000004`.
 
-Roadmap: real bKash escrow, ML price model (Day 3), credit score (Day 4), crop-disease AI (Day 5), frontend integration (Day 6-7), deploy (Day 8).
+Roadmap: real bKash escrow, ML price model, crop-disease AI, hosted deployment.
 
 ## Run the app with the backend
 Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.

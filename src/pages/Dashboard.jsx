@@ -8,7 +8,8 @@ import { liveUser, useApi } from "../api";
 
 export default function Dashboard() {
   const { t, n, tk } = useLang();
-  const { data: live } = useApi(liveUser("farmer") ? "/credit/score" : null);
+  const user = liveUser("farmer");
+  const { data: live } = useApi(user ? "/credit/score" : null);
   // Signed in to the backend: show the real score in place of the sample one.
   const stats = dashboardStats.map((s) => (live && s.label[1] === "Credit score" ? { ...s, value: { num: live.score }, delta: live.band } : s));
   const val = (v) => (v.tk !== undefined ? tk(v.tk) : `${n(v.num)}${v.unit ? (v.unit[0] === "%" ? "%" : " " + t(v.unit)) : ""}`);
@@ -18,14 +19,15 @@ export default function Dashboard() {
         <PhotoBg name="paddy" sceneClass="h-40 md:h-48" />
         <div className="relative flex flex-wrap items-start justify-between gap-4 p-6 pb-36 md:p-8 md:pb-40">
           <div>
-            <div className="text-sm text-leaf-100">{t("শুভ বিকাল", "Good afternoon")}, {t(farmer.name)} 👋</div>
+            <div className="text-sm text-leaf-100">{t("শুভ বিকাল", "Good afternoon")}, {user ? user.name : t(farmer.name)} 👋</div>
             <h1 className="text-3xl font-bold drop-shadow md:text-4xl">{t("আমার খামার", "My farm")}</h1>
-            <div className="mt-1 text-sm text-leaf-100">{t(farmer.village)} · {n(farmer.land)} {t("একর", "acres")} · {t("ধান, টমেটো, বেগুন", "Rice, tomato, brinjal")}</div>
+            <div className="mt-1 text-sm text-leaf-100">{user ? user.district : <>{t(farmer.village)} · {n(farmer.land)} {t("একর", "acres")} · {t("ধান, টমেটো, বেগুন", "Rice, tomato, brinjal")}</>}</div>
           </div>
           <Link to="/app/market" className="btn bg-paddy-400 text-leaf-900 hover:bg-paddy-600"><Store size={18} /> {t("নতুন ফসল তালিকা", "New crop listing")}</Link>
         </div>
       </div>
 
+      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("শুধু ক্রেডিট স্কোর আপনার আসল তথ্য। বাকি সংখ্যা, আবহাওয়া ও ক্রেতার অনুরোধ নমুনা।", "Only the credit score is your real data. The other figures, the weather and buyer requests on this page are samples.")}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label[1]} className="card p-5">
