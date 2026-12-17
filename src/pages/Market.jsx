@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, liveUser, useApi, unitLabel } from "../api";
 import LiveOrders from "../components/LiveOrders";
+import { AvgRating } from "../components/RateStars";
 import { Link } from "react-router-dom";
 import { BadgeCheck, Sparkles, MapPin, Camera, CheckCircle2, Truck } from "lucide-react";
 import { PageTitle } from "../components/Layout";
@@ -135,7 +136,7 @@ const ICONS = { Tomato: "🍅", Brinjal: "🍆", Potato: "🥔", "Green chilli":
 const fromApi = (l) => ({
   id: l.id, crop: [l.crop_bn, l.crop_en], grade: l.grade, qty: l.available, unit: unitLabel(l.unit), price: l.price,
   farmer: [l.farmer_name, l.farmer_name], place: [l.district ?? "—", l.district ?? "—"],
-  harvest: l.harvest_date && [l.harvest_date, l.harvest_date], img: ICONS[l.crop_en] ?? "🌱", verified: false,
+  rating: l.farmer_rating_count ? [l.farmer_rating, l.farmer_rating_count] : null, harvest: l.harvest_date && [l.harvest_date, l.harvest_date], img: ICONS[l.crop_en] ?? "🌱", verified: false,
 });
 
 export function ListingGrid({ onBuy, live = Boolean(liveUser("farmer")), version = 0 }) {
@@ -150,7 +151,7 @@ export function ListingGrid({ onBuy, live = Boolean(liveUser("farmer")), version
           <div className="grid h-28 place-items-center bg-gradient-to-br from-leaf-100 via-leaf-50 to-paddy-100 text-6xl">{l.img}</div>
           <div className="p-4">
             <div className="flex items-center justify-between"><b className="text-lg">{t(l.crop)}</b><span className="chip bg-paddy-100 text-soil-700">{t("গ্রেড", "Grade")} {l.grade}</span></div>
-            <div className="mt-2 flex items-center gap-1 text-sm text-slate-600">{t(l.farmer)}{l.verified && <BadgeCheck size={16} className="text-leaf-600" />}</div>
+            <div className="mt-2 flex items-center gap-1 text-sm text-slate-600">{t(l.farmer)}{l.verified && <BadgeCheck size={16} className="text-leaf-600" />}{l.rating && <AvgRating value={l.rating[0]} count={l.rating[1]} />}</div>
             <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} /> {t(l.place)}{l.harvest && <> · {t(l.harvest)}</>}</div>
             <div className="mt-3 flex items-end justify-between">
               <div><span className="text-xl font-bold text-leaf-700">{tk(l.price)}</span><span className="text-sm text-slate-500">/{t(l.unit)}</span><div className="text-xs text-slate-400">{n(l.qty)} {t(l.unit)} {t("আছে", "available")}</div></div>

@@ -4,11 +4,14 @@ import { api, useApi } from "../api";
 import { useLang } from "../i18n";
 import { PageTitle } from "./Layout";
 import { Modal, Field, inputCls } from "./ui";
+import RateStars, { AvgRating } from "./RateStars";
+import { findRating } from "../ratings";
 
 export default function LiveExperts() {
   const { t, n } = useLang();
   const experts = useApi("/experts");
   const items = useApi("/experts/consultations");
+  const rated = useApi("/ratings/mine");
   const [pick, setPick] = useState(null);
   const [error, setError] = useState(null);
 
@@ -36,7 +39,7 @@ export default function LiveExperts() {
         {experts.data?.experts.map((x) => (
           <div key={x.user_id} className="card p-5">
             <b>{x.name}</b>
-            <div className="text-sm text-slate-500">{x.district}</div>
+            <div className="flex items-center justify-between text-sm text-slate-500"><span>{x.district}</span><AvgRating value={x.rating} count={x.rating_count} /></div>
             <div className="mt-3 flex items-center justify-between"><span className="chip bg-paddy-100 text-soil-700">{x.field}</span><span className="text-sm text-slate-500">{n(x.answered)} {t("উত্তর", "answered")}</span></div>
             <button onClick={() => { setPick(x); setError(null); }} className="btn-primary mt-4 w-full">{t("প্রশ্ন করুন", "Ask a question")}</button>
           </div>
@@ -56,6 +59,7 @@ export default function LiveExperts() {
                 </div>
                 <p className="mt-1 whitespace-pre-line text-sm">{c.question}</p>
                 {c.reply && <p className="mt-3 whitespace-pre-line rounded-xl bg-leaf-50 p-3 text-sm text-leaf-800">{c.reply}</p>}
+                {c.status === "answered" && <div className="mt-3"><RateStars kind="consult" refId={c.id} stars={findRating(rated.data, "consult", c.id)} onDone={() => { rated.reload(); experts.reload(); }} /></div>}
               </div>
             ))}
           </div>

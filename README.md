@@ -102,6 +102,10 @@ Replies from verified experts show a badge. There is no moderation yet beyond a 
 | `GET /api/notifications`, `POST .../read-all`, `POST .../:id/read` | Your notifications and unread count |
 
 Notifications are created for new orders and order steps, auction bids, outbids and results, loan applications and decisions, hire requests and replies, expert questions and answers, and replies to your community posts. The bell in each header refreshes every 15 seconds; there is no SMS or push yet.
+| `POST /api/ratings` | Rate a finished item 1 to 5 stars, once: `kind` (order, hire, consult), `ref_id`, `stars` |
+| `GET /api/ratings/mine` | The ratings you have given |
+
+Buyers rate sellers after an order completes, farmers rate workers after a job and experts after an answer. Averages show on listings, worker cards and expert cards. Ratings do not feed the credit score yet, because they are easy to fake with second accounts.
 
 Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payment is simulated**; no money moves and bKash is not connected yet.
 

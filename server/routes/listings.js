@@ -10,7 +10,7 @@ export default function listingRoutes(db) {
     const { crop, district } = req.query;
     const rows = db
       .prepare(
-        `SELECT l.*, u.name AS farmer_name, ${AVAILABLE_SQL} AS available FROM listings l JOIN users u ON u.id = l.farmer_id
+        `SELECT l.*, u.name AS farmer_name, ${AVAILABLE_SQL} AS available, (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating, (SELECT COUNT(*) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating_count FROM listings l JOIN users u ON u.id = l.farmer_id
          WHERE l.status = 'active' AND (? IS NULL OR lower(l.crop_en) = lower(?))
            AND (? IS NULL OR l.district = ?)
          ORDER BY l.created_at DESC, l.id DESC`

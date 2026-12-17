@@ -6,6 +6,8 @@ import { useLang } from "../i18n";
 import { PageTitle } from "./Layout";
 import { Modal, Field, inputCls } from "./ui";
 import { HIRE_STATUS } from "../hireStatus";
+import RateStars, { AvgRating } from "./RateStars";
+import { findRating } from "../ratings";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -13,6 +15,7 @@ export default function LiveLabour() {
   const { t, n, tk } = useLang();
   const workers = useApi("/labour/workers");
   const requests = useApi("/labour/requests");
+  const rated = useApi("/ratings/mine");
   const [hire, setHire] = useState(null);
   const [error, setError] = useState(null);
   const [days, setDays] = useState(3);
@@ -48,7 +51,7 @@ export default function LiveLabour() {
         {workers.data?.workers.map((w) => (
           <div key={w.user_id} className="card p-5">
             <div className="flex items-start justify-between gap-2">
-              <div><b>{w.name}</b><div className="text-sm text-slate-500">{w.district} · {n(w.jobs)} {t("কাজ", "jobs")}</div></div>
+              <div><b>{w.name}</b><div className="text-sm text-slate-500">{w.district} · {n(w.jobs)} {t("কাজ", "jobs")}</div><AvgRating value={w.rating} count={w.rating_count} /></div>
               <span className={`chip ${w.available ? "bg-leaf-100 text-leaf-700" : "bg-slate-100 text-slate-500"}`}>{w.available ? t("খালি", "Available") : t("ব্যস্ত", "Busy")}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">{w.skills.map((s) => <span key={s} className="chip bg-paddy-100 text-soil-700">{t(skills[s])}</span>)}</div>
@@ -71,6 +74,7 @@ export default function LiveLabour() {
                 <div className="font-bold">{tk(h.wage * h.days)}</div>
                 <span className={`chip ${HIRE_STATUS[h.status][1]}`}>{t(HIRE_STATUS[h.status][0])}</span>
                 <div className="flex gap-2">
+                  {h.status === "completed" && <RateStars kind="hire" refId={h.id} stars={findRating(rated.data, "hire", h.id)} onDone={() => { rated.reload(); workers.reload(); }} />}
                   {h.status === "accepted" && <button onClick={() => act(h.id, "complete")} className="btn-primary py-1.5 text-sm">{t("কাজ শেষ", "Mark done")}</button>}
                   {["pending", "accepted"].includes(h.status) && <button onClick={() => act(h.id, "cancel")} className="btn-ghost py-1.5 text-sm">{t("বাতিল", "Cancel")}</button>}
                 </div>

@@ -38,7 +38,8 @@ export default function labourRoutes(db) {
     const rows = db
       .prepare(
         `SELECT w.user_id, u.name, u.district, w.wage, w.skills, w.available,
-           (SELECT COUNT(*) FROM hire_requests WHERE worker_id = w.user_id AND status = 'completed') AS jobs
+           (SELECT COUNT(*) FROM hire_requests WHERE worker_id = w.user_id AND status = 'completed') AS jobs,
+           (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE ratee_id = w.user_id) AS rating, (SELECT COUNT(*) FROM ratings WHERE ratee_id = w.user_id) AS rating_count
          FROM worker_profiles w JOIN users u ON u.id = w.user_id ORDER BY w.available DESC, jobs DESC, u.name`
       )
       .all();

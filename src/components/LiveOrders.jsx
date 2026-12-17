@@ -2,6 +2,8 @@ import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, useApi, unitLabel } from "../api";
 import { useLang } from "../i18n";
+import RateStars from "./RateStars";
+import { findRating } from "../ratings";
 
 const STATUS = {
   placed: ["অর্ডার হয়েছে", "Placed"],
@@ -20,6 +22,7 @@ const NEXT = {
 export default function LiveOrders({ role }) {
   const { t, n, tk } = useLang();
   const { data, error, reload } = useApi("/orders");
+  const rated = useApi("/ratings/mine");
   const [failed, setFailed] = useState(null);
   const act = async (id, action) => {
     setFailed(null);
@@ -46,6 +49,7 @@ export default function LiveOrders({ role }) {
             <span className="chip bg-blue-50 text-blue-700">{t(STATUS[o.status])}</span>
             <div className="flex gap-2">
               {next && <button onClick={() => act(o.id, next[0])} className="btn-primary py-1.5 text-sm">{t(next[1])}</button>}
+              {role === "buyer" && o.status === "released" && <RateStars kind="order" refId={o.id} stars={findRating(rated.data, "order", o.id)} onDone={rated.reload} />}
               {["placed", "paid_escrow"].includes(o.status) && <button onClick={() => act(o.id, "cancel")} className="btn-ghost py-1.5 text-sm">{t("বাতিল", "Cancel")}</button>}
             </div>
           </div>

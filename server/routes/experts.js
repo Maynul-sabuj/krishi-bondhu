@@ -22,7 +22,8 @@ export default function expertRoutes(db) {
     const experts = db
       .prepare(
         `SELECT x.user_id, u.name, u.district, x.field,
-           (SELECT COUNT(*) FROM consultations WHERE expert_id = x.user_id AND status = 'answered') AS answered
+           (SELECT COUNT(*) FROM consultations WHERE expert_id = x.user_id AND status = 'answered') AS answered,
+           (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE ratee_id = x.user_id) AS rating, (SELECT COUNT(*) FROM ratings WHERE ratee_id = x.user_id) AS rating_count
          FROM expert_profiles x JOIN users u ON u.id = x.user_id WHERE x.verified = 1 ORDER BY answered DESC, u.name`
       )
       .all();
