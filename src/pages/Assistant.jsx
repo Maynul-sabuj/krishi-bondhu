@@ -6,6 +6,7 @@ import { DoctorArt } from "../components/Art";
 import { assistantQA } from "../data2";
 import { diagnoses } from "../data";
 import { useLang } from "../i18n";
+import { api, liveUser } from "../api";
 
 // Prototype only. Text answers are pre-written and picked by keyword, and photo
 // "diagnoses" are pre-written samples. The real assistant (retrieval over DAE/BARI
@@ -58,12 +59,24 @@ export default function Assistant() {
 
   const reply = (msg, delay = 900) => { setTyping(true); setTimeout(() => { setTyping(false); setMsgs((m) => [...m, msg]); }, delay); };
 
-  const ask = (text) => {
+  const live = Boolean(liveUser("farmer"));
+  const chips = live ? [...assistantQA.map((qa) => qa.q), ["📦 আমার অর্ডারের অবস্থা কী?", "📦 What is the status of my orders?"], ["🧺 আমার তালিকা কী কী?", "🧺 What are my listings?"]] : assistantQA.map((qa) => qa.q);
+
+  const ask = async (text) => {
     if (!text.trim()) return;
     const low = text.toLowerCase();
-    const hit = assistantQA.find((qa) => qa.keys.some((k) => low.includes(k)));
     setMsgs((m) => [...m, { me: true, text }]);
     setInput("");
+    if (live) {
+      // Questions about the farmer's own data are answered by the backend; the rest fall back to sample answers.
+      try {
+        setTyping(true);
+        const res = await api("/assistant", { method: "POST", body: { message: text.slice(0, 300) } });
+        if (res.intent) { setTyping(false); setMsgs((m) => [...m, { text: res.reply[lang === "bn" ? "bn" : "en"] }]); return; }
+      } catch { /* fall through to the sample answers */ }
+      setTyping(false);
+    }
+    const hit = assistantQA.find((qa) => qa.keys.some((k) => low.includes(k)));
     reply({ text: hit ? hit.a[lang === "bn" ? 0 : 1] : t("দুঃখিত, এই প্রোটোটাইপে নমুনা প্রশ্নগুলোর উত্তর দেওয়া যায়। নিচের প্রশ্নগুলো চেষ্টা করুন, পাতার ছবি পাঠান, অথবা বিশেষজ্ঞের সাথে কথা বলুন।", "Sorry, this prototype answers the sample questions only. Try one below, send a leaf photo, or talk to an expert.") });
   };
 
@@ -80,7 +93,7 @@ export default function Assistant() {
       <div className="card flex h-[72vh] flex-col overflow-hidden">
         <div className="flex items-center gap-3 border-b bg-gradient-to-r from-leaf-700 to-leaf-600 p-4 text-white">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20"><Bot /></span>
-          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
+          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{live ? t("দাম, ঋণ, অর্ডার ও তালিকা: আপনার আসল তথ্য থেকে · রোগ ও আবহাওয়া: নমুনা উত্তর", "Prices, credit, orders, listings: from your real data · disease and weather: sample answers") : t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-leaf-50/40 p-4">
           {msgs.length === 0 && (
@@ -117,7 +130,7 @@ export default function Assistant() {
           </div>
         )}
         <div className="flex gap-2 overflow-x-auto border-t bg-white px-3 pt-3">
-          {assistantQA.map((qa) => <button key={qa.q[1]} onClick={() => ask(t(qa.q))} className="chip shrink-0 bg-leaf-50 px-3 py-1.5 text-sm text-leaf-700 ring-1 ring-leaf-100 hover:bg-leaf-100">{t(qa.q)}</button>)}
+          {chips.map((q) => <button key={q[1]} onClick={() => ask(t(q))} className="chip shrink-0 bg-leaf-50 px-3 py-1.5 text-sm text-leaf-700 ring-1 ring-leaf-100 hover:bg-leaf-100">{t(q)}</button>)}
         </div>
         <form className="flex items-center gap-2 bg-white p-3" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />

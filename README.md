@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI (the screen shows pre-written sample answers), real bKash payments, SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
+> **Not built yet:** the crop doctor AI and weather (disease and weather answers on the assistant screen are pre-written samples; price, credit, order and listing questions use real data), real bKash payments, SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -88,6 +88,7 @@ Wages are simulated. Demo worker: `01611000005`.
 | `PUT /api/profile` | Edit name, district, village, land (acres), main crops |
 | `GET /api/courses` | Courses with the farmer's progress and certificate count |
 | `POST /api/courses/:id/lessons/:n/complete` | Mark lesson `n` done (lessons unlock in order) |
+| `POST /api/assistant` | Farm assistant: answers price, credit, order and listing questions from the farmer's own data (keyword-based, not an AI model). Returns `intent: null` for anything else |
 | `GET /api/stats` | Public platform totals (counts and sums only) for the Landing and Impact pages |
 | `GET /api/admin/experts` | Admin lists all experts, pending first |
 | `POST /api/admin/experts/:id/verify` | Admin verifies or removes an expert: `verified` (true/false) |
@@ -124,7 +125,7 @@ Roadmap: real bKash escrow, ML price model, crop-disease AI, hosted deployment.
 ## Run the app with the backend
 Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.
 
-Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour, Experts, Warehouse, Community, Profile and Courses (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
+Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour, Experts, Warehouse, Community, Profile, Courses and the assistant's data answers (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
 
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
