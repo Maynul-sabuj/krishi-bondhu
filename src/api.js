@@ -49,5 +49,10 @@ export function useApi(path) {
   return { ...state, reload };
 }
 
+// Public platform totals; null when no backend answers.
+export function useStats() {
+  return useApi(apiConfigured ? "/stats" : null).data;
+}
+
 const UNITS = { kg: ["কেজি", "kg"], pcs: ["পিস", "pcs"], maund: ["মণ", "maund"] };
 export const unitLabel = (u) => UNITS[u] ?? [u, u];

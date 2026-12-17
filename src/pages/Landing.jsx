@@ -3,6 +3,7 @@ import { Store, Landmark, ScanLine, ArrowRight, Users, TrendingUp, ShieldCheck, 
 import { Logo } from "../components/Layout";
 import { priceCompare } from "../data";
 import { useLang, LangToggle } from "../i18n";
+import LiveStats from "../components/LiveStats";
 import Photo, { PhotoBg } from "../components/Photo";
 import { MarketArt, CreditArt, DoctorArt } from "../components/Art";
 
@@ -69,6 +70,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <section className="mx-auto max-w-6xl px-5 pt-10 empty:hidden"><LiveStats /></section>
 
       <section className="mx-auto max-w-6xl px-5 py-14">
         <h2 className="text-center text-2xl font-bold text-leaf-900">{t("সমস্যা", "The problem")}</h2>

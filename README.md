@@ -84,6 +84,7 @@ When an auction ends with the reserve price met, the top bid becomes a normal or
 
 Wages are simulated. Demo worker: `01611000005`.
 | `GET /api/experts` | Farmer lists verified experts |
+| `GET /api/stats` | Public platform totals (counts and sums only) for the Landing and Impact pages |
 | `GET /api/admin/experts` | Admin lists all experts, pending first |
 | `POST /api/admin/experts/:id/verify` | Admin verifies or removes an expert: `verified` (true/false) |
 | `POST /api/experts/consultations` | Farmer asks a written question: `expert_id`, `crop`, `question` |

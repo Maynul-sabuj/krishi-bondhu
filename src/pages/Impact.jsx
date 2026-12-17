@@ -2,6 +2,8 @@ import { Target, Coins, Cpu, Rocket } from "lucide-react";
 import { PageTitle } from "../components/Layout";
 import { impact, revenue } from "../data";
 import { useLang } from "../i18n";
+import LiveStats from "../components/LiveStats";
+import { useStats } from "../api";
 
 const arch = [
   { t: ["ফ্রন্টএন্ড", "Frontend"], d: ["React + Tailwind PWA, কম দামের অ্যান্ড্রয়েডে চলে, বাংলা-প্রথম, অফলাইন ছবি সংরক্ষণ", "React + Tailwind PWA, runs on low-end Android, Bangla-first, offline photo queue"] },
@@ -18,7 +20,12 @@ const gtm = [
 ];
 
 export default function Impact() {
-  const { t } = useLang();
+  const { t, n } = useLang();
+  const stats = useStats();
+  // Only the first-loan indicator can be measured from platform data today.
+  const progress = (i) => (!stats ? null : i === 1
+    ? t(`এখন: ${n(stats.loans.farmers)} জন`, `So far: ${stats.loans.farmers}`)
+    : t("এখনও পরিমাপ হচ্ছে না", "Not measured yet"));
   return (
     <>
       <PageTitle title={["SDG 2.3 প্রভাব ও বিজনেস মডেল", "SDG 2.3 impact and business model"]} sub={["প্রভাব, আয়ের মডেল ও সিস্টেম আর্কিটেকচার", "Impact, revenue model and system architecture"]} />
@@ -32,10 +39,12 @@ export default function Impact() {
         </div>
       </div>
 
+      {stats && <div className="mt-6"><h2 className="mb-3 text-xl font-bold text-leaf-900">{t("প্ল্যাটফর্মে এখন", "On the platform now")}</h2><LiveStats /></div>}
+
       <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("পরিমাপযোগ্য সূচক (১ম বছরের লক্ষ্য)", "Measurable indicators (year 1 targets)")}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {impact.map((m) => (
-          <div key={m.k[1]} className="card p-5"><div className="text-2xl font-bold text-leaf-700">{t(m.target)}</div><div className="mt-1 font-semibold">{t(m.k)}</div><div className="mt-2 text-[11px] text-leaf-600">{t(m.indicator)}</div></div>
+        {impact.map((m, i) => (
+          <div key={m.k[1]} className="card p-5"><div className="text-2xl font-bold text-leaf-700">{t(m.target)}</div><div className="mt-1 font-semibold">{t(m.k)}</div><div className="mt-2 text-[11px] text-leaf-600">{t(m.indicator)}</div>{progress(i) && <div className="mt-2 rounded-lg bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">{progress(i)}</div>}</div>
         ))}
       </div>
 
