@@ -26,6 +26,9 @@ export function describe(k, p, { t, n, tk }) {
     case "ask_reply": return t(`${p.name} আপনার ${p.crop} প্রশ্নের উত্তর দিয়েছেন`, `${p.name} answered your question about ${p.crop}`);
     case "expert_verified": return t("আপনার বিশেষজ্ঞ প্রোফাইল যাচাই হয়েছে। কৃষকেরা এখন আপনাকে প্রশ্ন করতে পারবেন", "Your expert profile is verified. Farmers can now ask you questions");
     case "expert_revoked": return t("আপনার বিশেষজ্ঞ যাচাই প্রত্যাহার করা হয়েছে", "Your expert verification was removed");
+    case "offer_new": return t(`${p.name} আপনার ${p.crop} অনুরোধে অফার দিয়েছেন`, `${p.name} made an offer on your ${p.crop} request`);
+    case "offer_accepted": return t(`${p.name} আপনার ${p.crop} অফার গ্রহণ করেছেন। অর্ডার KB-${p.id}`, `${p.name} accepted your ${p.crop} offer. Order KB-${p.id}`);
+    case "offer_declined": return t(`${p.name} আপনার ${p.crop} অফার গ্রহণ করেননি`, `${p.name} did not take your ${p.crop} offer`);
     case "post_reply": return t(`${p.name} আপনার পোস্টে উত্তর দিয়েছেন`, `${p.name} replied to your post`);
     default: return k;
   }

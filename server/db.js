@@ -13,6 +13,9 @@ export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
   if (!db.prepare("PRAGMA table_info(orders)").all().some((c) => c.name === "cancelled_by")) {
     db.exec("ALTER TABLE orders ADD COLUMN cancelled_by INTEGER REFERENCES users(id)");
   }
+  if (!db.prepare("PRAGMA table_info(buyer_requests)").all().some((c) => c.name === "status")) {
+    db.exec("ALTER TABLE buyer_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
+  }
   // Course content is static, so it is (re)loaded on every start; this also covers older databases.
   const addCourse = db.prepare(
     "INSERT OR IGNORE INTO courses (id, cat, title_bn, title_en, level_bn, level_en, lessons, mins, by_bn, by_en, emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
@@ -62,8 +65,19 @@ CREATE TABLE IF NOT EXISTS buyer_requests (
   unit TEXT NOT NULL DEFAULT 'kg',
   offer_price REAL NOT NULL,
   needed_by TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','fulfilled','closed')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS request_offers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id INTEGER NOT NULL REFERENCES buyer_requests(id),
+  farmer_id INTEGER NOT NULL REFERENCES users(id),
+  listing_id INTEGER NOT NULL REFERENCES listings(id),
+  qty REAL NOT NULL CHECK (qty > 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_offers_request ON request_offers(request_id);
 
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

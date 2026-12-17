@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { PhotoBg } from "../components/Photo";
 import { farmer } from "../data";
 import { liveUser, useApi } from "../api";
+import { cropLabel } from "../crops";
 
 const ORDER_STATUS = {
   placed: ["অর্ডার হয়েছে", "Placed"], paid_escrow: ["পাঠানোর অপেক্ষায়", "Ready to ship"], in_transit: ["পথে আছে", "In transit"], delivered: ["পৌঁছেছে", "Delivered"],
@@ -14,6 +15,7 @@ export default function Dashboard() {
   const { t, n, tk } = useLang();
   const user = liveUser("farmer");
   const { data: live } = useApi(user ? "/dashboard" : null);
+  const reqs = useApi(user ? "/requests" : null).data?.requests.slice(0, 3);
   // Signed in to the backend: the cards, orders and credit score are the farmer's own data.
   const stats = live ? [
     { label: ["আয় (গত ৬ মাস)", "Income (last 6 months)"], value: { tk: live.sales.income }, delta: [`${live.sales.orders}টি সম্পন্ন অর্ডার`, `${live.sales.orders} completed orders`] },
@@ -36,7 +38,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("সংখ্যা, অর্ডার ও ক্রেডিট স্কোর আপনার আসল তথ্য। ক্রেতার অনুরোধ নমুনা, আবহাওয়া এখনও যুক্ত হয়নি।", "The figures, orders and credit score are your real data. Buyer requests are samples and weather is not connected yet.")}</p>}
+      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("সংখ্যা, অর্ডার, ক্রেতার অনুরোধ ও ক্রেডিট স্কোর আপনার আসল তথ্য। আবহাওয়া এখনও যুক্ত হয়নি।", "The figures, orders, buyer requests and credit score are your real data. Weather is not connected yet.")}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label[1]} className="card p-5">
@@ -56,7 +58,15 @@ export default function Dashboard() {
         <div className={`card p-5 ${user ? "lg:col-span-3" : "lg:col-span-2"}`}>
           <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">{t("কাছের ক্রেতাদের চাহিদা", "Buyer requests near you")}</h2><Link to="/app/market" className="text-sm font-semibold text-leaf-700">{t("সব দেখুন", "See all")}</Link></div>
           <div className="divide-y">
-            {buyerRequests.map((r) => (
+            {user && reqs?.length === 0 && <p className="py-3 text-sm text-slate-500">{t("এখন কোনো খোলা অনুরোধ নেই।", "No open buyer requests right now.")}</p>}
+            {user && reqs?.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div><div className="font-semibold">{t(cropLabel(r.crop_en))} · {n(r.qty)} {t("কেজি", "kg")}</div><div className="text-sm text-slate-500">{r.buyer_name}</div></div>
+                <div className="text-right"><div className="font-bold text-leaf-700">{tk(r.offer_price)}/{t("কেজি", "kg")}</div>{r.needed_by && <div className="text-xs text-slate-500">{t("ডেলিভারি", "Needed by")} {r.needed_by}</div>}</div>
+                <Link to="/app/market" className="btn-ghost py-1.5 text-sm">{r.my_offer?.status === "pending" ? t("অফার পাঠানো হয়েছে ✓", "Offer sent ✓") : t("অফার দিন", "Make offer")}</Link>
+              </div>
+            ))}
+            {!user && buyerRequests.map((r) => (
               <div key={r.buyer[1]} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div><div className="font-semibold">{t(r.need)}</div><div className="text-sm text-slate-500">{t(r.buyer)} · {t(r.type)}</div></div>
                 <div className="text-right"><div className="font-bold text-leaf-700">{tk(r.price)}/{t("কেজি", "kg")}</div><div className="text-xs text-slate-500">{t("ডেলিভারি", "Delivery")} {t(r.by)}</div></div>

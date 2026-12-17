@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, liveUser } from "../api";
 import LiveOrders from "../components/LiveOrders";
+import LiveBuyerRequests from "../components/LiveBuyerRequests";
 import LiveAuctions from "../components/LiveAuctions";
 import NotificationBell from "../components/NotificationBell";
 import { Link } from "react-router-dom";
@@ -55,7 +56,9 @@ export default function Buyer() {
           <>
             <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("নিলাম", "Auctions")}</h2>
             <LiveAuctions role="buyer" />
-            <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("আমার অর্ডার", "My orders")}</h2>
+            <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("আমার অনুরোধ", "My requests")}</h2>
+            <LiveBuyerRequests onOrder={() => setVersion((v) => v + 1)} />
+            <h2 id="my-orders" className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("আমার অর্ডার", "My orders")}</h2>
             <LiveOrders key={version} role="buyer" />
           </>
         )}

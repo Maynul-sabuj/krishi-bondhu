@@ -6,7 +6,7 @@ import { api, apiConfigured, getSession } from "../api";
 import { useLang } from "../i18n";
 import { describe } from "../notifyText";
 
-const FARMER_LINK = { order_new: "/app/market", order_update: "/app/market", auction_bid: "/app/auctions", auction_sold: "/app/auctions", auction_unsold: "/app/auctions", loan_decided: "/app/credit", hire_update: "/app/labour", ask_reply: "/app/experts", post_reply: "/app/community" };
+const FARMER_LINK = { order_new: "/app/market", order_update: "/app/market", auction_bid: "/app/auctions", auction_sold: "/app/auctions", auction_unsold: "/app/auctions", loan_decided: "/app/credit", hire_update: "/app/labour", ask_reply: "/app/experts", post_reply: "/app/community", offer_accepted: "/app/market", offer_declined: "/app/market" };
 const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender", admin: "/admin" };
 const linkFor = (kind, role) => (role === "farmer" ? FARMER_LINK[kind] : null) ?? HOME[role];
 

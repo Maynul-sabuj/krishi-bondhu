@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, liveUser, useApi, unitLabel } from "../api";
 import LiveOrders from "../components/LiveOrders";
+import LiveRequests from "../components/LiveRequests";
 import { AvgRating } from "../components/RateStars";
 import { Link } from "react-router-dom";
 import { BadgeCheck, Sparkles, MapPin, Camera, CheckCircle2, Truck } from "lucide-react";
@@ -23,7 +24,7 @@ export default function Market() {
         ))}
       </div>
       {tab === "sell" && <SellForm />}
-      {tab === "requests" && <Requests />}
+      {tab === "requests" && (liveUser("farmer") ? <LiveRequests /> : <Requests />)}
       {tab === "browse" && <ListingGrid />}
       {tab === "orders" && (liveUser("farmer") ? <LiveOrders role="farmer" /> : <Orders />)}
     </>
