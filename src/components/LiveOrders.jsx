@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import { api, useApi, unitLabel } from "../api";
 import { useLang } from "../i18n";
@@ -47,7 +48,8 @@ export default function LiveOrders({ role }) {
             </div>
             <div className="font-bold">{tk(o.amount)}</div>
             <span className="chip bg-blue-50 text-blue-700">{t(STATUS[o.status])}</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link to={`${role === "buyer" ? "/buyer" : "/app"}/track/${o.id}`} className="btn-ghost py-1.5 text-sm">{t("ট্র্যাক", "Track")}</Link>
               {next && <button onClick={() => act(o.id, next[0])} className="btn-primary py-1.5 text-sm">{t(next[1])}</button>}
               {role === "buyer" && o.status === "released" && <RateStars kind="order" refId={o.id} stars={findRating(rated.data, "order", o.id)} onDone={rated.reload} />}
               {["placed", "paid_escrow"].includes(o.status) && <button onClick={() => act(o.id, "cancel")} className="btn-ghost py-1.5 text-sm">{t("বাতিল", "Cancel")}</button>}

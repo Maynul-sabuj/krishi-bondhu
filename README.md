@@ -22,7 +22,7 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/login` | Log in or sign up (name, gender, district) by phone + OTP, with role choice (farmer, buyer, farm worker, expert, lender) |
 | `#/app` | Farmer dashboard: income, buyer requests, weather alert, orders, credit, crop doctor |
 | `#/app/market` | Sell produce, buyer requests, browse listings, my orders |
-| `#/app/track/KB-2481` | Delivery tracking |
+| `#/app/track/KB-2481` | Order tracking: real order status with the time of each step (no map or live GPS) |
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
 | `#/app/doctor` | Crop doctor and AI assistant in one chat: send a leaf photo for a diagnosis and treatment, or ask a question (prototype: pre-written sample answers only) |
@@ -125,7 +125,7 @@ Roadmap: real bKash escrow, ML price model, crop-disease AI, hosted deployment.
 ## Run the app with the backend
 Run `npm run server` and `npm run dev` in two terminals, then open http://localhost:5173/#/login. Demo farmer `01711000001`, demo buyer `01811000003` (the OTP is filled in for you). Use two tabs to show an order from both sides.
 
-Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour, Experts, Warehouse, Community, Profile, Courses and the assistant's data answers (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
+Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, Labour, Experts, Warehouse, Community, Profile, Courses, order tracking and the assistant's data answers (farmer and worker/expert screens), the Lender dashboard and the score on the farmer dashboard use the API. The demo lender is `01911000004`. The other screens still show sample data. Without a backend (for example on GitHub Pages) the whole app uses sample data. To point a build at a hosted backend, set `VITE_API_URL` (e.g. `https://api.example.com`).
 
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.

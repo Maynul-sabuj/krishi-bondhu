@@ -63,3 +63,14 @@ test("cannot oversell; cancelling returns stock and does not penalise the farmer
   const score = (await call("GET", "/credit/score", undefined, farmer)).body;
   assert.equal(score.factors.find((f) => f.key === "reliability").value, 100);
 });
+
+test("an order keeps a dated history of each step and only its two parties can read it", async () => {
+  const l = await tomato();
+  const o = (await call("POST", "/orders", { listing_id: l.id, qty: 1 }, buyer)).body.order;
+  await call("POST", `/orders/${o.id}/pay`, null, buyer);
+  await call("POST", `/orders/${o.id}/ship`, null, farmer);
+  const got = (await call("GET", `/orders/${o.id}`, null, buyer)).body;
+  assert.deepEqual(got.events.map((e) => e.status), ["placed", "paid_escrow", "in_transit"]);
+  assert.ok(got.events[0].created_at);
+  assert.equal((await call("GET", `/orders/${o.id}`, null, other)).status, 404);
+});

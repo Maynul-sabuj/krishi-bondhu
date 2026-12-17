@@ -77,6 +77,14 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS order_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id);
+
 CREATE TABLE IF NOT EXISTS market_prices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   crop_en TEXT NOT NULL,

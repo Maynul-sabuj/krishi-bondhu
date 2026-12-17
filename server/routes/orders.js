@@ -24,6 +24,8 @@ export default function orderRoutes(db) {
   r.use(requireAuth(db, "buyer", "farmer"));
 
   const byId = db.prepare(`${SELECT} WHERE o.id = ?`);
+  const logEvent = db.prepare("INSERT INTO order_events (order_id, status) VALUES (?, ?)");
+  const events = db.prepare("SELECT status, created_at FROM order_events WHERE order_id = ? ORDER BY id");
   const isParty = (order, user) => order && (order.buyer_id === user.id || order.farmer_id === user.id);
   const available = db.prepare(`SELECT ${AVAILABLE_SQL} AS qty FROM listings l WHERE l.id = ?`);
 
@@ -35,7 +37,7 @@ export default function orderRoutes(db) {
   r.get("/:id", (req, res) => {
     const order = byId.get(req.params.id);
     if (!isParty(order, req.user)) return res.status(404).json({ error: "Order not found" });
-    res.json({ order });
+    res.json({ order, events: events.all(order.id) });
   });
 
   r.post("/", (req, res) => {
@@ -53,6 +55,7 @@ export default function orderRoutes(db) {
     const info = db
       .prepare("INSERT INTO orders (listing_id, buyer_id, qty, amount) VALUES (?, ?, ?, ?)")
       .run(listing.id, req.user.id, qty, amount);
+    logEvent.run(info.lastInsertRowid, "placed");
     if (qty === left) db.prepare("UPDATE listings SET status = 'sold' WHERE id = ?").run(listing.id);
     notify(db, listing.farmer_id, "order_new", { id: info.lastInsertRowid, crop: listing.crop_en, crop_bn: listing.crop_bn });
     res.status(201).json({ order: byId.get(info.lastInsertRowid) });
@@ -76,6 +79,7 @@ export default function orderRoutes(db) {
       action === "cancel" ? req.user.id : null,
       order.id
     );
+    logEvent.run(order.id, rule.to);
     notify(db, req.user.id === order.buyer_id ? order.farmer_id : order.buyer_id, "order_update", { id: order.id, status: rule.to });
     if (action === "cancel") {
       db.prepare("UPDATE listings SET status = 'active' WHERE id = ? AND status = 'sold'").run(order.listing_id);

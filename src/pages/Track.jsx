@@ -3,9 +3,17 @@ import { CheckCircle2, Circle, Truck, Phone, Thermometer, MapPin } from "lucide-
 import { PageTitle } from "../components/Layout";
 import { orders, trackSteps } from "../data";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveTrack from "../components/LiveTrack";
 
 export default function Track({ basePath = "/app/market" }) {
   const { id } = useParams();
+  const role = basePath === "/buyer" ? "buyer" : "farmer";
+  // Real order ids are numbers; the sample orders use ids like "KB-2041".
+  return liveUser(role) && /^\d+$/.test(id) ? <LiveTrack id={id} basePath={basePath} /> : <SampleTrack id={id} basePath={basePath} />;
+}
+
+function SampleTrack({ id, basePath }) {
   const { t, n, tk } = useLang();
   const o = orders.find((x) => x.id === id) ?? orders[0];
   return (
