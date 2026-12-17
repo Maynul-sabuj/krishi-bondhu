@@ -36,6 +36,7 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/profile` | Farmer profile, data-sharing consent, activity |
 | `#/labour` | Farm worker dashboard: job requests, availability, skills and daily wage |
 | `#/expert` | Expert dashboard: farmer consultation requests with the AI scan, reply with advice, schedule, local disease trend |
+| `#/admin` | Admin: verify or remove experts |
 | `#/lender` | Lender (MFI) dashboard: loan applications with explainable scores, approve or decline |
 | `#/buyer` | Buyer view: browse farm listings and place an order |
 
@@ -83,12 +84,14 @@ When an auction ends with the reserve price met, the top bid becomes a normal or
 
 Wages are simulated. Demo worker: `01611000005`.
 | `GET /api/experts` | Farmer lists verified experts |
+| `GET /api/admin/experts` | Admin lists all experts, pending first |
+| `POST /api/admin/experts/:id/verify` | Admin verifies or removes an expert: `verified` (true/false) |
 | `POST /api/experts/consultations` | Farmer asks a written question: `expert_id`, `crop`, `question` |
 | `GET /api/experts/consultations` | Your own questions (farmer) or the ones sent to you (expert) |
 | `POST /api/experts/consultations/:id/reply` | Expert replies |
 | `GET/PUT /api/experts/me` | Expert's own profile |
 
-Advice is written only (no calls or video). Experts who sign up themselves stay hidden until `verified` is set to 1 in the `expert_profiles` table. Demo expert: `01511000007`.
+Advice is written only (no calls or video). Experts who sign up themselves stay hidden until an admin verifies them on `#/admin`. Demo expert: `01511000007`. Demo admin: `01999000000` (set `ADMIN_PHONE` before the first start to use your own number). Admins cannot be self-registered. An existing database needs `server/data/` deleted once to get the admin account.
 | `GET /api/warehouses` | Farmer lists warehouses with free space |
 | `POST /api/warehouses/bookings` | Reserve space: `warehouse_id`, `tons`, `months` (1 to 12) |
 | `GET /api/warehouses/bookings`, `POST .../:id/cancel` | Your bookings, and cancel one |

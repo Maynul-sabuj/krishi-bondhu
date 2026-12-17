@@ -28,6 +28,8 @@ export function seed(db) {
   addW.run("নর্থ বেঙ্গল কোল্ড স্টোরেজ", "North Bengal Cold Storage", "বগুড়া", "Bogura", "মো. কামাল", "Md. Kamal", "cold", 500, 1200, JSON.stringify([["২–৪°C তাপমাত্রা", "2–4°C"], ["জেনারেটর ব্যাকআপ", "Generator backup"], ["বীমা", "Insured"]]));
   addW.run("সবজি কোল্ড চেইন হাব", "Vegetable Cold Chain Hub", "ঝিনাইদহ", "Jhenaidah", "কৃষক সমবায়", "Farmers' co-op", "cold", 60, 1400, JSON.stringify([["৪–৮°C সবজি কক্ষ", "4–8°C veg room"], ["শেয়ার্ড ভ্যান", "Shared van pickup"]]));
   addUser.run("01911000004", "BRAC Microfinance (Jhenaidah)", null, "Jhenaidah", "lender");
+  // Admin: set ADMIN_PHONE before the first start to use your own number.
+  addUser.run(process.env.ADMIN_PHONE || "01999000000", "Krishi Bondhu Admin", null, "Jhenaidah", "admin");
 
   // Demo sales history for Rahim, so the credit score has something to read.
   const sold = db.prepare(

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { api, apiConfigured, clearSession, setSession } from "../api";
 import { useNavigate } from "react-router-dom";
-import { Tractor, Store, Landmark, HardHat, Stethoscope } from "lucide-react";
+import { Tractor, Store, Landmark, HardHat, Stethoscope, ShieldCheck } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
 import { PhotoBg } from "../components/Photo";
 
-const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004" }; // seeded accounts
-const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender" };
+const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004", admin: "01999000000" }; // seeded accounts
+const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender", admin: "/admin" };
 
 const roles = [
   { k: "farmer", t: ["কৃষক", "Farmer"], icon: Tractor, to: "/app" },
@@ -15,6 +15,7 @@ const roles = [
   { k: "labour", t: ["শ্রমিক", "Farm worker"], icon: HardHat, to: "/labour" },
   { k: "expert", t: ["বিশেষজ্ঞ", "Expert"], icon: Stethoscope, to: "/expert" },
   { k: "lender", t: ["ঋণদাতা", "Lender (MFI)"], icon: Landmark, to: "/lender" },
+  { k: "admin", t: ["অ্যাডমিন", "Admin"], icon: ShieldCheck, to: "/admin" },
 ];
 
 export default function Login() {
@@ -73,12 +74,12 @@ export default function Login() {
         <form className="card space-y-4 p-6 shadow-2xl" onSubmit={submit}>
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
             {[[false, ["লগইন", "Log in"]], [true, ["নতুন নিবন্ধন", "Sign up"]]].map(([v, l]) => (
-              <button type="button" key={l[1]} onClick={() => { setSignup(v); setOtp(false); setError(null); if (v && role.k === "lender") setRole(roles[0]); }} className={`rounded-lg py-2 ${signup === v ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
+              <button type="button" key={l[1]} onClick={() => { setSignup(v); setOtp(false); setError(null); if (v && (role.k === "lender" || role.k === "admin")) setRole(roles[0]); }} className={`rounded-lg py-2 ${signup === v ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
             ))}
           </div>
           <h1 className="text-xl font-bold">{signup ? t("কৃষি বন্ধুতে যোগ দিন", "Join Krishi Bondhu") : t("আবার স্বাগতম", "Welcome back")}</h1>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {roles.filter((r) => !(live && signup && r.k === "lender")).map((r) => (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-3">
+            {roles.filter((r) => !(r.k === "admin" && !live) && !(live && signup && (r.k === "lender" || r.k === "admin"))).map((r) => (
               <button type="button" key={r.k} onClick={() => { setRole(r); setPhone(""); setOtp(false); setError(null); }} className={`rounded-xl border px-1 py-3 text-center ${role.k === r.k ? "border-leaf-600 bg-leaf-50 text-leaf-700" : "border-slate-200"}`}>
                 <r.icon className="mx-auto" /><div className="mt-1 text-xs font-semibold leading-tight">{t(r.t)}</div>
               </button>

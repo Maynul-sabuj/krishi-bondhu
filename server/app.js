@@ -11,6 +11,7 @@ import warehouseRoutes from "./routes/warehouses.js";
 import communityRoutes from "./routes/community.js";
 import notificationRoutes from "./routes/notifications.js";
 import ratingRoutes from "./routes/ratings.js";
+import adminRoutes from "./routes/admin.js";
 
 export function createApp(db) {
   const app = express();
@@ -28,6 +29,7 @@ export function createApp(db) {
   app.use("/api/community", communityRoutes(db));
   app.use("/api/notifications", notificationRoutes(db));
   app.use("/api/ratings", ratingRoutes(db));
+  app.use("/api/admin", adminRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {
     console.error(err);

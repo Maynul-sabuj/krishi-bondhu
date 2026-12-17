@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   gender TEXT,
   district TEXT,
-  role TEXT NOT NULL CHECK (role IN ('farmer','buyer','worker','expert','lender')),
+  role TEXT NOT NULL CHECK (role IN ('farmer','buyer','worker','expert','lender','admin')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

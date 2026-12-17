@@ -20,6 +20,7 @@ import Assistant from "./pages/Assistant";
 import Community from "./pages/Community";
 import Profile from "./pages/Profile";
 import Lender from "./pages/Lender";
+import Admin from "./pages/Admin";
 import WorkerDesk from "./pages/WorkerDesk";
 import ExpertDesk from "./pages/ExpertDesk";
 import { LangProvider } from "./i18n";
@@ -34,6 +35,7 @@ createRoot(document.getElementById("root")).render(
         <Route path="/login" element={<Login />} />
         <Route path="/buyer" element={<Buyer />} />
         <Route path="/lender" element={<Lender />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/labour" element={<WorkerDesk />} />
         <Route path="/expert" element={<ExpertDesk />} />
         <Route path="/buyer/track/:id" element={<div className="min-h-screen"><RoleHeader chip={["ক্রেতা", "Buyer"]} /><div className="mx-auto max-w-6xl p-6"><Track basePath="/buyer" /></div></div>} />

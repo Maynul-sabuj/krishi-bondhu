@@ -30,13 +30,15 @@ function describe(k, p, { t, n, tk }) {
     case "hire_update": return t(`${p.name} কাজের অনুরোধ ${HIRE[p.status]?.[0] ?? p.status}`, `${p.name} ${HIRE[p.status]?.[1] ?? p.status} the job request`);
     case "ask_new": return t(`${p.name} ${p.crop} নিয়ে প্রশ্ন করেছেন`, `${p.name} asked about ${p.crop}`);
     case "ask_reply": return t(`${p.name} আপনার ${p.crop} প্রশ্নের উত্তর দিয়েছেন`, `${p.name} answered your question about ${p.crop}`);
+    case "expert_verified": return t("আপনার বিশেষজ্ঞ প্রোফাইল যাচাই হয়েছে। কৃষকেরা এখন আপনাকে প্রশ্ন করতে পারবেন", "Your expert profile is verified. Farmers can now ask you questions");
+    case "expert_revoked": return t("আপনার বিশেষজ্ঞ যাচাই প্রত্যাহার করা হয়েছে", "Your expert verification was removed");
     case "post_reply": return t(`${p.name} আপনার পোস্টে উত্তর দিয়েছেন`, `${p.name} replied to your post`);
     default: return k;
   }
 }
 
 const FARMER_LINK = { order_new: "/app/market", order_update: "/app/market", auction_bid: "/app/auctions", auction_sold: "/app/auctions", auction_unsold: "/app/auctions", loan_decided: "/app/credit", hire_update: "/app/labour", ask_reply: "/app/experts", post_reply: "/app/community" };
-const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender" };
+const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender", admin: "/admin" };
 const linkFor = (kind, role) => (role === "farmer" ? FARMER_LINK[kind] : null) ?? HOME[role];
 
 export default function NotificationBell() {

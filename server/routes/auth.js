@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { normalizePhone, issueOtp, checkOtp, signToken, requireAuth } from "../auth.js";
 
-// Lenders can read farmers' credit data, so they are added by an admin, never self-registered.
+// Lenders can read credit data and admins verify experts, so neither can self-register.
 const SIGNUP_ROLES = ["farmer", "buyer", "worker", "expert"];
 
 export default function authRoutes(db) {
