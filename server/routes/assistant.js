@@ -1,10 +1,11 @@
-// Farm assistant: answers questions about the farmer's own data (prices, credit, orders, stock).
+// Farm assistant: answers questions about the farmer's own data (prices, credit, orders, stock, weather).
 // It is keyword-based, not a language model. Anything it cannot answer returns intent null,
-// and the app falls back to its pre-written sample answers (disease, weather).
+// and the app falls back to its pre-written sample answers (disease advice).
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { creditScore, MIN_SALES_FOR_LOAN } from "../credit.js";
 import { AVAILABLE_SQL } from "./orders.js";
+import { getForecast } from "../weather.js";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bnNum = (v) => String(v).replace(/\d/g, (d) => BN_DIGITS[d]);
@@ -24,6 +25,7 @@ const MARKET_CROPS = [
 const KEYS = {
   loan: ["ঋণ", "লোন", "loan", "credit", "score", "স্কোর"],
   orders: ["অর্ডার", "order", "delivery", "ডেলিভারি"],
+  weather: ["বৃষ্টি", "আবহাওয়া", "rain", "weather", "forecast"],
   stock: ["তালিকা", "listing", "stock", "মজুত", "আমার ফসল", "my crop"],
   price: ["দাম", "price"],
 };
@@ -127,14 +129,29 @@ export default function assistantRoutes(db) {
     };
   };
 
-  r.post("/", (req, res) => {
+  const DAY = (d, lang) => new Date(`${d}T00:00:00`).toLocaleDateString(lang, { weekday: "long" });
+  const weather = async (user) => {
+    const w = await getForecast(user.district);
+    if (!w) return { bn: "আবহাওয়ার তথ্য এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।", en: "The weather service is not reachable right now. Please try again later." };
+    const wet = w.days.filter((d) => d.rain >= 50);
+    const bn = [`**${w.district}**: এখন ${num(w.current.temp).bn}°C। আগামী ৭ দিনে ${wet.length ? `${num(wet.length).bn} দিন বৃষ্টির সম্ভাবনা ৫০% বা বেশি` : "বৃষ্টির সম্ভাবনা কম"}।`];
+    const en = [`**${w.district}**: ${w.current.temp}°C now. Over the next 7 days, ${wet.length ? `${wet.length} day${wet.length > 1 ? "s have" : " has"} a 50%+ chance of rain` : "rain looks unlikely"}.`];
+    if (w.alert) {
+      bn.push(`⚠️ **${DAY(w.alert.date, "bn-BD")}** ভারী বৃষ্টির সম্ভাবনা (${num(w.alert.prob).bn}%, ${num(w.alert.mm).bn} মিমি)। পাকা ফসল আগে তুলুন এবং জমির নালা পরিষ্কার রাখুন।`);
+      en.push(`⚠️ Heavy rain likely on **${DAY(w.alert.date, "en-GB")}** (${w.alert.prob}%, ${w.alert.mm} mm). Harvest ripe crops early and keep field drains clear.`);
+    }
+    bn.push("সূত্র: Open-Meteo"); en.push("Source: Open-Meteo");
+    return { bn: bn.join("\n"), en: en.join("\n") };
+  };
+
+  r.post("/", async (req, res) => {
     const message = req.body?.message;
     if (typeof message !== "string" || !message.trim() || message.length > 300) return res.status(400).json({ error: "message is required (up to 300 characters)" });
     const low = message.toLowerCase();
-    const intent = has(low, KEYS.loan) ? "credit" : has(low, KEYS.orders) ? "orders" : has(low, KEYS.stock) ? "stock" : has(low, KEYS.price) ? "price" : null;
+    const intent = has(low, KEYS.loan) ? "credit" : has(low, KEYS.weather) ? "weather" : has(low, KEYS.orders) ? "orders" : has(low, KEYS.stock) ? "stock" : has(low, KEYS.price) ? "price" : null;
     if (!intent) return res.json({ intent: null });
-    const build = { credit: loan, orders, stock, price: (u) => price(u, low) }[intent];
-    res.json({ intent, reply: build(req.user) });
+    const build = { credit: loan, orders, stock, weather, price: (u) => price(u, low) }[intent];
+    res.json({ intent, reply: await build(req.user) });
   });
 
   return r;

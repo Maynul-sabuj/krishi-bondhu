@@ -6,6 +6,7 @@ import { PhotoBg } from "../components/Photo";
 import { farmer } from "../data";
 import { liveUser, useApi } from "../api";
 import { cropLabel } from "../crops";
+import { WeatherAlert, WeatherCard } from "../components/LiveWeather";
 
 const ORDER_STATUS = {
   placed: ["অর্ডার হয়েছে", "Placed"], paid_escrow: ["পাঠানোর অপেক্ষায়", "Ready to ship"], in_transit: ["পথে আছে", "In transit"], delivered: ["পৌঁছেছে", "Delivered"],
@@ -15,6 +16,7 @@ export default function Dashboard() {
   const { t, n, tk } = useLang();
   const user = liveUser("farmer");
   const { data: live } = useApi(user ? "/dashboard" : null);
+  const wx = useApi(user ? "/weather" : null);
   const reqs = useApi(user ? "/requests" : null).data?.requests.slice(0, 3);
   // Signed in to the backend: the cards, orders and credit score are the farmer's own data.
   const stats = live ? [
@@ -38,7 +40,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("সংখ্যা, অর্ডার, ক্রেতার অনুরোধ ও ক্রেডিট স্কোর আপনার আসল তথ্য। আবহাওয়া এখনও যুক্ত হয়নি।", "The figures, orders, buyer requests and credit score are your real data. Weather is not connected yet.")}</p>}
+      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("সংখ্যা, অর্ডার, ক্রেতার অনুরোধ ও ক্রেডিট স্কোর আপনার আসল তথ্য। আবহাওয়া Open-Meteo থেকে।", "The figures, orders, buyer requests and credit score are your real data. Weather is from Open-Meteo.")}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label[1]} className="card p-5">
@@ -49,13 +51,14 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {user && <WeatherAlert w={wx.data} />}
       {!user && <div className="mt-6 flex items-start gap-3 rounded-2xl border border-paddy-400 bg-paddy-100 p-4">
         <AlertTriangle className="mt-0.5 shrink-0 text-paddy-600" />
         <div><b>{t("AI আবহাওয়া সতর্কতা", "AI weather alert")}</b><p className="text-sm text-soil-700">{t(weather.alert)}</p></div>
       </div>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className={`card p-5 ${user ? "lg:col-span-3" : "lg:col-span-2"}`}>
+        <div className="card p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">{t("কাছের ক্রেতাদের চাহিদা", "Buyer requests near you")}</h2><Link to="/app/market" className="text-sm font-semibold text-leaf-700">{t("সব দেখুন", "See all")}</Link></div>
           <div className="divide-y">
             {user && reqs?.length === 0 && <p className="py-3 text-sm text-slate-500">{t("এখন কোনো খোলা অনুরোধ নেই।", "No open buyer requests right now.")}</p>}
@@ -76,6 +79,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {user && <WeatherCard w={wx.data} error={wx.error} />}
         {!user && <div className="card p-5">
           <h2 className="mb-3 font-bold">{t("৭ দিনের আবহাওয়া", "7-day weather")}</h2>
           <div className="mb-3 flex items-center gap-3"><Sun className="text-paddy-400" size={36} /><div><div className="text-3xl font-bold">{n(weather.today.temp)}°</div><div className="text-sm text-slate-500">{t(weather.today.cond)} · {t("বৃষ্টি", "rain")} {n(weather.today.rain)}%</div></div></div>
