@@ -4,8 +4,14 @@ import { PageTitle } from "../components/Layout";
 import { Modal } from "../components/ui";
 import { courses, courseCats, lessonList } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveLearn from "../components/LiveLearn";
 
 export default function Learn() {
+  return liveUser("farmer") ? <LiveLearn /> : <SampleLearn />;
+}
+
+function SampleLearn() {
   const { t, n } = useLang();
   const [cat, setCat] = useState(0);
   const [open, setOpen] = useState(null);

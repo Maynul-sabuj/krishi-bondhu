@@ -2,6 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { COURSES } from "./courses.js";
 
 export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
   if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
@@ -12,6 +13,11 @@ export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
   if (!db.prepare("PRAGMA table_info(orders)").all().some((c) => c.name === "cancelled_by")) {
     db.exec("ALTER TABLE orders ADD COLUMN cancelled_by INTEGER REFERENCES users(id)");
   }
+  // Course content is static, so it is (re)loaded on every start; this also covers older databases.
+  const addCourse = db.prepare(
+    "INSERT OR IGNORE INTO courses (id, cat, title_bn, title_en, level_bn, level_en, lessons, mins, by_bn, by_en, emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+  );
+  for (const c of COURSES) addCourse.run(c.id, c.cat, c.title_bn, c.title_en, c.level_bn, c.level_en, c.lessons, c.mins, c.by_bn, c.by_en, c.emoji);
   return db;
 }
 
@@ -203,6 +209,29 @@ CREATE TABLE IF NOT EXISTS ratings (
   stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (kind, ref_id)
+);
+CREATE TABLE IF NOT EXISTS farmer_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  village TEXT,
+  land_acres REAL CHECK (land_acres IS NULL OR (land_acres >= 0 AND land_acres <= 10000)),
+  crops TEXT
+);
+CREATE TABLE IF NOT EXISTS courses (
+  id INTEGER PRIMARY KEY,
+  cat INTEGER NOT NULL,
+  title_bn TEXT NOT NULL, title_en TEXT NOT NULL,
+  level_bn TEXT NOT NULL, level_en TEXT NOT NULL,
+  lessons INTEGER NOT NULL,
+  mins INTEGER NOT NULL,
+  by_bn TEXT NOT NULL, by_en TEXT NOT NULL,
+  emoji TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS course_progress (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  course_id INTEGER NOT NULL REFERENCES courses(id),
+  lessons_done INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, course_id)
 );
 CREATE INDEX IF NOT EXISTS idx_ratings_ratee ON ratings(ratee_id);
 CREATE INDEX IF NOT EXISTS idx_prices_crop ON market_prices(crop_en, observed_on);

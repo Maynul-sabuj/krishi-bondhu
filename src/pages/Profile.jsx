@@ -4,8 +4,14 @@ import { Field, inputCls } from "../components/ui";
 import { farmer, credit } from "../data";
 import { profileActivity } from "../data2";
 import { useLang } from "../i18n";
+import { liveUser } from "../api";
+import LiveProfile from "../components/LiveProfile";
 
 export default function Profile() {
+  return liveUser("farmer") ? <LiveProfile /> : <SampleProfile />;
+}
+
+function SampleProfile() {
   const { t, n, tk } = useLang();
   const [edit, setEdit] = useState(false);
   const [saved, setSaved] = useState(false);

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Tractor, Store, Landmark, HardHat, Stethoscope, ShieldCheck } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
+import { DISTRICTS } from "../districts";
 import { PhotoBg } from "../components/Photo";
 
 const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004", admin: "01999000000" }; // seeded accounts
@@ -92,7 +93,7 @@ export default function Login() {
                 <label className="block"><span className="text-sm font-semibold">{t("লিঙ্গ", "Gender")}</span>
                   <select className={inp} value={gender} onChange={(e) => setGender(e.target.value)}><option value="male">{t("পুরুষ", "Male")}</option><option value="female">{t("নারী", "Female")}</option><option value="other">{t("অন্যান্য", "Other")}</option></select></label>
                 <label className="block"><span className="text-sm font-semibold">{t("জেলা", "District")}</span>
-                  <select className={inp} value={district} onChange={(e) => setDistrict(e.target.value)}>{[["ঝিনাইদহ", "Jhenaidah"], ["যশোর", "Jashore"], ["দিনাজপুর", "Dinajpur"], ["বগুড়া", "Bogura"], ["মুন্সীগঞ্জ", "Munshiganj"], ["রংপুর", "Rangpur"]].map((d) => <option key={d[1]} value={d[1]}>{t(d)}</option>)}</select></label>
+                  <select className={inp} value={district} onChange={(e) => setDistrict(e.target.value)}>{DISTRICTS.map((d) => <option key={d[1]} value={d[1]}>{t(d)}</option>)}</select></label>
               </div>
             </>
           )}

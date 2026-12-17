@@ -12,6 +12,8 @@ import communityRoutes from "./routes/community.js";
 import notificationRoutes from "./routes/notifications.js";
 import ratingRoutes from "./routes/ratings.js";
 import adminRoutes from "./routes/admin.js";
+import profileRoutes from "./routes/profile.js";
+import courseRoutes from "./routes/courses.js";
 import statsRoutes from "./routes/stats.js";
 
 export function createApp(db) {
@@ -31,6 +33,8 @@ export function createApp(db) {
   app.use("/api/notifications", notificationRoutes(db));
   app.use("/api/ratings", ratingRoutes(db));
   app.use("/api/admin", adminRoutes(db));
+  app.use("/api/profile", profileRoutes(db));
+  app.use("/api/courses", courseRoutes(db));
   app.use("/api/stats", statsRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {
