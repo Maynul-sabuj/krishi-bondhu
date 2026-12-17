@@ -15,6 +15,7 @@ import adminRoutes from "./routes/admin.js";
 import profileRoutes from "./routes/profile.js";
 import courseRoutes from "./routes/courses.js";
 import assistantRoutes from "./routes/assistant.js";
+import dashboardRoutes from "./routes/dashboard.js";
 import statsRoutes from "./routes/stats.js";
 
 export function createApp(db) {
@@ -37,6 +38,7 @@ export function createApp(db) {
   app.use("/api/profile", profileRoutes(db));
   app.use("/api/courses", courseRoutes(db));
   app.use("/api/assistant", assistantRoutes(db));
+  app.use("/api/dashboard", dashboardRoutes(db));
   app.use("/api/stats", statsRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {

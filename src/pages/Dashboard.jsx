@@ -6,12 +6,21 @@ import { PhotoBg } from "../components/Photo";
 import { farmer } from "../data";
 import { liveUser, useApi } from "../api";
 
+const ORDER_STATUS = {
+  placed: ["অর্ডার হয়েছে", "Placed"], paid_escrow: ["পাঠানোর অপেক্ষায়", "Ready to ship"], in_transit: ["পথে আছে", "In transit"], delivered: ["পৌঁছেছে", "Delivered"],
+};
+
 export default function Dashboard() {
   const { t, n, tk } = useLang();
   const user = liveUser("farmer");
-  const { data: live } = useApi(user ? "/credit/score" : null);
-  // Signed in to the backend: show the real score in place of the sample one.
-  const stats = dashboardStats.map((s) => (live && s.label[1] === "Credit score" ? { ...s, value: { num: live.score }, delta: live.band } : s));
+  const { data: live } = useApi(user ? "/dashboard" : null);
+  // Signed in to the backend: the cards, orders and credit score are the farmer's own data.
+  const stats = live ? [
+    { label: ["আয় (গত ৬ মাস)", "Income (last 6 months)"], value: { tk: live.sales.income }, delta: [`${live.sales.orders}টি সম্পন্ন অর্ডার`, `${live.sales.orders} completed orders`] },
+    { label: ["সরাসরি বিক্রি", "Direct sales"], value: { num: live.sales.kg, unit: ["কেজি", "kg"] }, delta: ["গত ৬ মাসে", "in the last 6 months"] },
+    { label: ["ক্রেডিট স্কোর", "Credit score"], value: { num: live.credit.score }, delta: live.credit.band },
+    { label: ["সক্রিয় তালিকা", "Active listings"], value: { num: live.listings }, delta: [`${live.open_count}টি চলমান অর্ডার`, `${live.open_count} open orders`] },
+  ] : dashboardStats;
   const val = (v) => (v.tk !== undefined ? tk(v.tk) : `${n(v.num)}${v.unit ? (v.unit[0] === "%" ? "%" : " " + t(v.unit)) : ""}`);
   return (
     <>
@@ -27,7 +36,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("শুধু ক্রেডিট স্কোর আপনার আসল তথ্য। বাকি সংখ্যা, আবহাওয়া ও ক্রেতার অনুরোধ নমুনা।", "Only the credit score is your real data. The other figures, the weather and buyer requests on this page are samples.")}</p>}
+      {user && <p className="mb-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">{t("সংখ্যা, অর্ডার ও ক্রেডিট স্কোর আপনার আসল তথ্য। ক্রেতার অনুরোধ নমুনা, আবহাওয়া এখনও যুক্ত হয়নি।", "The figures, orders and credit score are your real data. Buyer requests are samples and weather is not connected yet.")}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label[1]} className="card p-5">
@@ -38,13 +47,13 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-paddy-400 bg-paddy-100 p-4">
+      {!user && <div className="mt-6 flex items-start gap-3 rounded-2xl border border-paddy-400 bg-paddy-100 p-4">
         <AlertTriangle className="mt-0.5 shrink-0 text-paddy-600" />
         <div><b>{t("AI আবহাওয়া সতর্কতা", "AI weather alert")}</b><p className="text-sm text-soil-700">{t(weather.alert)}</p></div>
-      </div>
+      </div>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="card p-5 lg:col-span-2">
+        <div className={`card p-5 ${user ? "lg:col-span-3" : "lg:col-span-2"}`}>
           <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">{t("কাছের ক্রেতাদের চাহিদা", "Buyer requests near you")}</h2><Link to="/app/market" className="text-sm font-semibold text-leaf-700">{t("সব দেখুন", "See all")}</Link></div>
           <div className="divide-y">
             {buyerRequests.map((r) => (
@@ -57,7 +66,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="card p-5">
+        {!user && <div className="card p-5">
           <h2 className="mb-3 font-bold">{t("৭ দিনের আবহাওয়া", "7-day weather")}</h2>
           <div className="mb-3 flex items-center gap-3"><Sun className="text-paddy-400" size={36} /><div><div className="text-3xl font-bold">{n(weather.today.temp)}°</div><div className="text-sm text-slate-500">{t(weather.today.cond)} · {t("বৃষ্টি", "rain")} {n(weather.today.rain)}%</div></div></div>
           <div className="grid grid-cols-7 gap-1 text-center text-xs">
@@ -67,13 +76,20 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="card p-5">
           <div className="flex items-center gap-2 font-bold"><Truck size={18} className="text-leaf-600" /> {t("চলমান অর্ডার", "Active orders")}</div>
-          {orders.map((o) => (
+          {live && live.open_orders.length === 0 && <p className="mt-3 text-sm text-slate-500">{t("এখন কোনো চলমান অর্ডার নেই।", "No open orders right now.")}</p>}
+          {live && live.open_orders.map((o) => (
+            <Link to={`/app/track/${o.id}`} key={o.id} className="mt-3 block rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+              <div className="flex justify-between gap-2 text-sm"><b>KB-{o.id}</b><span className="chip bg-blue-50 text-blue-700">{t(ORDER_STATUS[o.status])}</span></div>
+              <div className="mt-1 text-sm">{t(o.crop_bn, o.crop_en)} → {o.buyer_name}</div><div className="text-sm font-semibold">{tk(o.amount)}</div>
+            </Link>
+          ))}
+          {!live && orders.map((o) => (
             <Link to={`/app/track/${o.id}`} key={o.id} className="mt-3 block rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
               <div className="flex justify-between gap-2 text-sm"><b>{o.id}</b><span className={`chip ${o.status >= 4 ? "bg-leaf-100 text-leaf-700" : "bg-blue-50 text-blue-700"}`}>{t(trackSteps[o.status].t)}</span></div>
               <div className="mt-1 text-sm">{t(o.crop)} → {t(o.buyer)}</div><div className="text-sm font-semibold">{tk(o.amount)}</div>
@@ -82,8 +98,8 @@ export default function Dashboard() {
         </div>
         <Link to="/app/credit" className="card p-5 hover:shadow-md">
           <div className="flex items-center gap-2 font-bold"><Landmark size={18} className="text-leaf-600" /> {t("কৃষি ক্রেডিট স্কোর", "Krishi credit score")}</div>
-          <div className="mt-4 text-5xl font-bold text-leaf-700">{n(credit.score)}</div>
-          <div className="text-sm text-slate-500">{t(credit.band)} · {t(`আপনি সর্বোচ্চ ${tk(credit.maxLoan)} ঋণের যোগ্য`, `Eligible for up to ${tk(credit.maxLoan)}`)}</div>
+          <div className="mt-4 text-5xl font-bold text-leaf-700">{n(live ? live.credit.score : credit.score)}</div>
+          <div className="text-sm text-slate-500">{t(live ? live.credit.band : credit.band)} · {(live ? live.credit.maxLoan : credit.maxLoan) ? t(`আপনি সর্বোচ্চ ${tk(live ? live.credit.maxLoan : credit.maxLoan)} ঋণের যোগ্য`, `Eligible for up to ${tk(live ? live.credit.maxLoan : credit.maxLoan)}`) : t("এখনও ঋণের যোগ্য নন", "Not eligible for a loan yet")}</div>
           <span className="mt-4 inline-flex items-center gap-1 font-semibold text-leaf-700">{t("ঋণ অফার দেখুন", "See loan offers")} <ArrowRight size={16} /></span>
         </Link>
         <Link to="/app/doctor" className="card bg-leaf-700 p-5 text-white hover:shadow-md">
