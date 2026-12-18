@@ -23,6 +23,8 @@ import statsRoutes from "./routes/stats.js";
 
 export function createApp(db) {
   const app = express();
+  // Behind a hosting proxy (Render etc.) set TRUST_PROXY=1 so req.ip is the visitor, not the proxy.
+  if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
   app.use(cors());
   app.use(express.json({ limit: "1mb" }));
   app.get("/api/health", (_req, res) => res.json({ ok: true, service: "krishi-bondhu-api" }));

@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
+> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -57,7 +57,7 @@ npm run test:server   # API tests
 ```
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/auth/request-otp` | Send OTP to a Bangladesh mobile number (dev mode returns the code) |
+| `POST /api/auth/request-otp` | Texts a 6-digit code to a Bangladesh mobile number. With no SMS provider set (dev or demo) the code is returned on screen instead. Real SMS is limited to 1 code/minute and 3 per 10 minutes per number, 10 per hour per network, and `SMS_DAILY_LIMIT` per day |
 | `POST /api/auth/verify-otp` | Verify OTP, sign up (name, role) if new, return a signed token |
 | `GET /api/auth/me` | Current user |
 | `GET /api/listings` | Active listings, filter by `crop` and `district` |
@@ -156,3 +156,19 @@ React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons
 MIT, see [LICENSE](LICENSE).
 
 **Weather data:** forecasts come from [Open-Meteo](https://open-meteo.com), which is free for non-commercial use without a key. Commercial use needs a paid Open-Meteo plan. The server needs outbound internet access to `api.open-meteo.com`; if it is blocked the weather card says it is unavailable and everything else keeps working.
+
+## SMS login codes
+
+Login codes are texted through a pluggable sender in `server/sms.js`. Copy `.env.example` to `.env` and set:
+
+```
+SMS_PROVIDER=bulksmsbd
+BULKSMSBD_API_KEY=your-key
+BULKSMSBD_SENDER_ID=your-approved-sender-id
+```
+
+Then check your keys with one real text: `npm run sms:test -- 01XXXXXXXXX`. **The BulkSMSBD request format has not been tested against a live account** (it is written from their public HTTP API); the test command prints the provider's raw reply so any difference is easy to fix. Bangladesh operators require an approved sender ID, so ask BulkSMSBD to register one.
+
+- With no `SMS_PROVIDER`, nothing is sent: the code is shown on screen in development, and in production only if `SHOW_DEV_CODES=1` (hosted demo). A production server with neither prints a warning at start-up.
+- If the provider fails, the login screen says the SMS could not be sent; provider details stay in the server log.
+- Behind a hosting proxy set `TRUST_PROXY=1`, otherwise the per-network limit is switched off.

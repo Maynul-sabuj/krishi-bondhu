@@ -9,8 +9,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "fetch-photos": "node scripts/fetch-photos.mjs",
-    "server": "node --watch server/index.js",
-    "server:start": "node server/index.js",
+    "server": "node --watch --env-file-if-exists=.env server/index.js",
+    "server:start": "node --env-file-if-exists=.env server/index.js",
+    "sms:test": "node --env-file-if-exists=.env scripts/sms-test.mjs",
     "test:server": "node --test server/test/*.test.js"
   },
   "dependencies": {

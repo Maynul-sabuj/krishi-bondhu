@@ -23,6 +23,7 @@ export default function Login() {
   const { t } = useLang();
   const [role, setRole] = useState(roles[0]);
   const [otp, setOtp] = useState(false);
+  const [texted, setTexted] = useState(false); // true when the code was sent by SMS, not shown on screen
   const [signup, setSignup] = useState(false);
   const inp = "mt-1 w-full rounded-xl border border-slate-300 p-2.5";
   const nav = useNavigate();
@@ -50,7 +51,7 @@ export default function Login() {
     try {
       if (!otp) {
         const res = await api("/auth/request-otp", { method: "POST", body: { phone: phoneValue } });
-        setCode(res.devCode ?? "");
+        setCode(res.devCode ?? ""); setTexted(res.devCode === undefined);
         setOtp(true);
       } else {
         const body = { phone: phoneValue, code, ...(signup && { name, gender, district, role: apiRole }) };
@@ -98,7 +99,7 @@ export default function Login() {
             </>
           )}
           <label className="block"><span className="text-sm font-semibold">{t("মোবাইল নম্বর", "Mobile number")}</span><input type="tel" required value={phoneValue} onChange={(e) => { setPhone(e.target.value); setOtp(false); }} placeholder="01XXXXXXXXX" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
-          {otp && <label className="block"><span className="text-sm font-semibold">{live ? t("OTP কোড (ডেমো: স্বয়ংক্রিয়ভাবে বসানো)", "OTP code (demo: filled in for you)") : t("OTP কোড (ডেমো: যেকোনো ৪ সংখ্যা)", "OTP code (demo: any 4 digits)")}</span><input {...(live ? { value: code, onChange: (e) => setCode(e.target.value), required: true } : { defaultValue: "1234" })} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>}
+          {otp && <label className="block"><span className="text-sm font-semibold">{live ? (texted ? t("আপনার ফোনে পাঠানো ৬ সংখ্যার কোড", "The 6-digit code we texted you") : t("OTP কোড (ডেমো: স্বয়ংক্রিয়ভাবে বসানো)", "OTP code (demo: filled in for you)")) : t("OTP কোড (ডেমো: যেকোনো ৪ সংখ্যা)", "OTP code (demo: any 4 digits)")}</span><input {...(live ? { value: code, onChange: (e) => setCode(e.target.value), required: true } : { defaultValue: "1234" })} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>}
           {signup && otp && <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1" /> {t("আমি শর্তাবলী মেনে নিচ্ছি। আমার তথ্য আমার সম্মতি ছাড়া কারো সাথে শেয়ার হবে না।", "I accept the terms. My data is never shared without my consent.")}</label>}
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
           <button disabled={busy} className="btn-primary w-full">{otp ? (signup ? t("অ্যাকাউন্ট খুলুন", "Create account") : t("প্রবেশ করুন", "Enter")) : t("OTP পাঠান", "Send OTP")}</button>
