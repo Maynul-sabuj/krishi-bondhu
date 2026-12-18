@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
+> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
