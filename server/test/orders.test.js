@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { payOrder } from "./pay.js";
 import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
@@ -39,10 +40,10 @@ test("full order flow releases escrow and counts towards credit", async () => {
   const { id } = made.body.order;
 
   assert.equal((await act(id, "ship", farmer)).status, 409); // not paid yet
-  assert.equal((await act(id, "pay", farmer)).status, 403);
-  assert.equal((await act(id, "pay", other)).status, 404); // not their order
+  assert.equal((await act(id, "pay", buyer)).status, 404); // paying only happens through /payments
   assert.equal((await act(id, "toString", buyer)).status, 404);
-  for (const [action, t] of [["pay", buyer], ["ship", farmer], ["deliver", farmer], ["confirm", buyer]]) {
+  assert.equal((await payOrder(call, id, buyer)).status, 200);
+  for (const [action, t] of [["ship", farmer], ["deliver", farmer], ["confirm", buyer]]) {
     assert.equal((await act(id, action, t)).status, 200, action);
   }
   assert.equal((await act(id, "cancel", buyer)).status, 409);
@@ -67,7 +68,7 @@ test("cannot oversell; cancelling returns stock and does not penalise the farmer
 test("an order keeps a dated history of each step and only its two parties can read it", async () => {
   const l = await tomato();
   const o = (await call("POST", "/orders", { listing_id: l.id, qty: 1 }, buyer)).body.order;
-  await call("POST", `/orders/${o.id}/pay`, null, buyer);
+  await payOrder(call, o.id, buyer);
   await call("POST", `/orders/${o.id}/ship`, null, farmer);
   const got = (await call("GET", `/orders/${o.id}`, null, buyer)).body;
   assert.deepEqual(got.events.map((e) => e.status), ["placed", "paid_escrow", "in_transit"]);

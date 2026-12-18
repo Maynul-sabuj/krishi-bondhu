@@ -1,5 +1,7 @@
 // Seeds demo users, listings and 30 days of synthetic market prices.
 // Prices are illustrative, to be replaced by real DAM (Dept. of Agricultural Marketing) data on Day 3.
+import { addMoney } from "./payments.js";
+
 export function seed(db) {
   if (db.prepare("SELECT COUNT(*) AS n FROM users").get().n > 0) return false;
   const addUser = db.prepare("INSERT INTO users (phone, name, gender, district, role) VALUES (?, ?, ?, ?, ?)");
@@ -39,7 +41,12 @@ export function seed(db) {
   const addOrder = db.prepare(
     "INSERT INTO orders (listing_id, buyer_id, qty, amount, status, created_at) VALUES (?, ?, ?, ?, 'released', datetime('now', ?))"
   );
-  for (let i = 0; i < 8; i++) addOrder.run(sold, buyer, 300, 6000, `-${i * 20} days`);
+  for (let i = 0; i < 8; i++) {
+    const id = addOrder.run(sold, buyer, 300, 6000, `-${i * 20} days`).lastInsertRowid;
+    // Matching money history: the buyer's charge and the farmer's payout.
+    addMoney(db, { orderId: id, kind: "charge", userId: buyer, amount: 6000, daysAgo: i * 20 });
+    addMoney(db, { orderId: id, kind: "payout", userId: rahim, amount: 6000, daysAgo: i * 20 });
+  }
   db.prepare("UPDATE users SET created_at = datetime('now', '-9 months') WHERE id = ?").run(rahim);
 
   const base = { Tomato: 26, Brinjal: 31, Potato: 19, "Green chilli": 95 };

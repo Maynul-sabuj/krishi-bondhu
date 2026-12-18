@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { payOrder } from "./pay.js";
 import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
@@ -39,7 +40,7 @@ test("events notify the right people", async () => {
   const listing = (await call("GET", "/listings?crop=Tomato")).body.listings[0];
   const order = (await call("POST", "/orders", { listing_id: listing.id, qty: 10 }, t.buyer)).body.order;
   assert.ok((await kinds("farmer")).includes("order_new"));
-  await call("POST", `/orders/${order.id}/pay`, undefined, t.buyer);
+  await payOrder(call, order.id, t.buyer);
   assert.equal((await inbox("farmer")).notifications[0].params.status, "paid_escrow");
   assert.equal((await kinds("buyer")).length, 0); // you are not told about your own actions
 

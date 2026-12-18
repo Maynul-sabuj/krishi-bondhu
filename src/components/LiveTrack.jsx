@@ -22,7 +22,7 @@ export default function LiveTrack({ id, basePath }) {
 
   if (error) return <><PageTitle title={["অর্ডার", "Order"]}>{back}</PageTitle><p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p></>;
   if (!data) return null;
-  const { order: o, events } = data;
+  const { order: o, events, payments } = data;
   const at = { placed: o.created_at, ...Object.fromEntries(events.map((e) => [e.status, e.created_at])) }; // older orders have no step log
   const cancelled = o.status === "cancelled";
   const reached = STEPS.findIndex(([k]) => k === o.status);
@@ -52,6 +52,7 @@ export default function LiveTrack({ id, basePath }) {
           <b className="text-xl text-leaf-700">{tk(o.amount)}</b>
           <div className="mt-2 text-sm text-slate-500">{t("কৃষক", "Farmer")}: {o.farmer_name}</div>
           <div className="text-sm text-slate-500">{t("ক্রেতা", "Buyer")}: {o.buyer_name}</div>
+          {payments.length > 0 && <div className="mt-3 border-t pt-3 text-xs text-slate-500">{payments.map((p) => <div key={p.id}>{{ charge: t("পেমেন্ট", "Paid"), payout: t("কৃষককে দেওয়া হয়েছে", "Paid out"), refund: t("ফেরত", "Refunded") }[p.kind]} · {p.trx_id}</div>)}</div>}
           <div className="mt-3 text-xs text-slate-500">{t("পেমেন্ট এখনও সিমুলেটেড। ডেলিভারি নিশ্চিত হলে টাকা কৃষকের কাছে যায়।", "Payments are still simulated. Money goes to the farmer once delivery is confirmed.")}</div>
         </div>
       </div>

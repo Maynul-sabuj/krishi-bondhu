@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { api, useApi, unitLabel } from "../api";
 import { useLang } from "../i18n";
 import RateStars from "./RateStars";
+import PayModal from "./PayModal";
 import { findRating } from "../ratings";
 
 const STATUS = {
@@ -16,24 +17,28 @@ const STATUS = {
 };
 // status -> the next step each side can take
 const NEXT = {
-  buyer: { placed: ["pay", ["পেমেন্ট করুন (ডেমো)", "Pay (demo)"]], delivered: ["confirm", ["পেয়েছি", "Confirm received"]] },
+  buyer: { placed: ["pay", ["বিকাশে পেমেন্ট করুন", "Pay with bKash"]], delivered: ["confirm", ["পেয়েছি", "Confirm received"]] },
   farmer: { paid_escrow: ["ship", ["পাঠিয়ে দিন", "Mark shipped"]], in_transit: ["deliver", ["পৌঁছে দিয়েছি", "Mark delivered"]] },
 };
 
-export default function LiveOrders({ role }) {
+export default function LiveOrders({ role, onChange }) {
   const { t, n, tk } = useLang();
   const { data, error, reload } = useApi("/orders");
   const rated = useApi("/ratings/mine");
   const [failed, setFailed] = useState(null);
+  const [paying, setPaying] = useState(null);
+  const [paid, setPaid] = useState(false);
   const act = async (id, action) => {
     setFailed(null);
     try { await api(`/orders/${id}/${action}`, { method: "POST" }); } catch (e) { setFailed(e.message); }
     reload();
+    if (["confirm", "cancel"].includes(action)) onChange?.(); // money moves back or out
   };
+  const closePay = () => { setPaying(null); reload(); if (paid) { setPaid(false); onChange?.(); } };
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">{t("পেমেন্ট ডেমো মাত্র, কোনো টাকা লেনদেন হয় না।", "Payment is a demo. No money moves.")}</p>
+        <p className="text-xs text-slate-500">{t("বিকাশ পেমেন্ট এখনও ডেমো, আসল টাকা কাটা হয় না।", "bKash payment is still a demo. No real money moves.")}</p>
         <button onClick={reload} className="btn-ghost py-1 text-sm"><RefreshCw size={14} /> {t("রিফ্রেশ", "Refresh")}</button>
       </div>
       {(failed || error) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{failed || error}</p>}
@@ -50,13 +55,14 @@ export default function LiveOrders({ role }) {
             <span className="chip bg-blue-50 text-blue-700">{t(STATUS[o.status])}</span>
             <div className="flex flex-wrap gap-2">
               <Link to={`${role === "buyer" ? "/buyer" : "/app"}/track/${o.id}`} className="btn-ghost py-1.5 text-sm">{t("ট্র্যাক", "Track")}</Link>
-              {next && <button onClick={() => act(o.id, next[0])} className="btn-primary py-1.5 text-sm">{t(next[1])}</button>}
+              {next && <button onClick={() => (next[0] === "pay" ? setPaying(o) : act(o.id, next[0]))} className="btn-primary py-1.5 text-sm">{t(next[1])}</button>}
               {role === "buyer" && o.status === "released" && <RateStars kind="order" refId={o.id} stars={findRating(rated.data, "order", o.id)} onDone={rated.reload} />}
               {["placed", "paid_escrow"].includes(o.status) && <button onClick={() => act(o.id, "cancel")} className="btn-ghost py-1.5 text-sm">{t("বাতিল", "Cancel")}</button>}
             </div>
           </div>
         );
       })}
+      {paying && <PayModal order={paying} onClose={closePay} onPaid={() => setPaid(true)} />}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 // Orders with escrow. Money movement is SIMULATED until a bKash merchant integration exists.
+// Paying is done through /api/payments (checkout), not here.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { notify } from "../notify.js";
+import { addMoney } from "../payments.js";
 
 // action -> who may do it, from which statuses, to which status
 const ACTIONS = {
-  pay: { role: "buyer", from: ["placed"], to: "paid_escrow" },
   ship: { role: "farmer", from: ["paid_escrow"], to: "in_transit" },
   deliver: { role: "farmer", from: ["in_transit"], to: "delivered" },
   confirm: { role: "buyer", from: ["delivered"], to: "released" }, // releases escrow to the farmer
@@ -37,7 +38,8 @@ export default function orderRoutes(db) {
   r.get("/:id", (req, res) => {
     const order = byId.get(req.params.id);
     if (!isParty(order, req.user)) return res.status(404).json({ error: "Order not found" });
-    res.json({ order, events: events.all(order.id) });
+    const payments = db.prepare("SELECT id, kind, amount, msisdn, trx_id, completed_at FROM payments WHERE order_id = ? AND status = 'completed' ORDER BY id").all(order.id);
+    res.json({ order, events: events.all(order.id), payments });
   });
 
   r.post("/", (req, res) => {
@@ -71,15 +73,15 @@ export default function orderRoutes(db) {
     if (!rule.from.includes(order.status)) {
       return res.status(409).json({ error: `Cannot ${action} an order that is ${order.status}` });
     }
-    if (action === "pay" && process.env.NODE_ENV === "production") {
-      return res.status(501).json({ error: "Payments are not connected yet" });
-    }
     db.prepare("UPDATE orders SET status = ?, cancelled_by = ? WHERE id = ?").run(
       rule.to,
       action === "cancel" ? req.user.id : null,
       order.id
     );
     logEvent.run(order.id, rule.to);
+    // Escrow ends: pay the farmer when the buyer confirms; give the buyer's money back on a cancel after payment.
+    if (action === "confirm") addMoney(db, { orderId: order.id, kind: "payout", userId: order.farmer_id, amount: order.amount });
+    if (action === "cancel" && order.status === "paid_escrow") addMoney(db, { orderId: order.id, kind: "refund", userId: order.buyer_id, amount: order.amount });
     notify(db, req.user.id === order.buyer_id ? order.farmer_id : order.buyer_id, "order_update", { id: order.id, status: rule.to });
     if (action === "cancel") {
       db.prepare("UPDATE listings SET status = 'active' WHERE id = ? AND status = 'sold'").run(order.listing_id);

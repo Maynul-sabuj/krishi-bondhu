@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { MapPin, Phone, Sprout, Pencil, Award, ShoppingBag, Landmark, BookOpen } from "lucide-react";
 import { Field, inputCls } from "./ui";
+import LivePayments from "./LivePayments";
 import { api, getSession, setSession, useApi } from "../api";
 import { DISTRICTS } from "../districts";
 import { describe } from "../notifyText";
@@ -99,6 +100,8 @@ export default function LiveProfile() {
             : <div className="mt-3 flex flex-wrap gap-2">{crops.map((c) => <span key={c} className="chip bg-leaf-50 px-3 py-1.5 text-sm text-leaf-700">🌱 {c}</span>)}</div>}
         </div>
       </div>
+      <h2 className="mb-3 mt-8 text-xl font-bold text-leaf-900">{t("পেমেন্ট ইতিহাস", "Payment history")}</h2>
+      <LivePayments />
     </>
   );
 }

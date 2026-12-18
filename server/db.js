@@ -91,6 +91,24 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  kind TEXT NOT NULL CHECK (kind IN ('charge','payout','refund')),
+  user_id INTEGER NOT NULL REFERENCES users(id), -- who pays (charge) or receives (payout, refund)
+  amount REAL NOT NULL CHECK (amount > 0),
+  method TEXT NOT NULL DEFAULT 'bkash',
+  msisdn TEXT NOT NULL,                          -- masked, e.g. 017****0001
+  status TEXT NOT NULL DEFAULT 'initiated' CHECK (status IN ('initiated','completed','failed','expired')),
+  trx_id TEXT UNIQUE,
+  otp_hash TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);
+
 CREATE TABLE IF NOT EXISTS order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id),

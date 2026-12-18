@@ -18,6 +18,7 @@ import assistantRoutes from "./routes/assistant.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import requestRoutes from "./routes/requests.js";
 import weatherRoutes from "./routes/weather.js";
+import paymentRoutes from "./routes/payments.js";
 import statsRoutes from "./routes/stats.js";
 
 export function createApp(db) {
@@ -43,6 +44,7 @@ export function createApp(db) {
   app.use("/api/dashboard", dashboardRoutes(db));
   app.use("/api/requests", requestRoutes(db));
   app.use("/api/weather", weatherRoutes(db));
+  app.use("/api/payments", paymentRoutes(db));
   app.use("/api/stats", statsRoutes(db));
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, _req, res, _next) => {

@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { payOrder } from "./pay.js";
 import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
@@ -33,7 +34,8 @@ test("an order can be rated by its buyer, once, after it is complete", async () 
   const listing = (await call("GET", "/listings?crop=Tomato")).body.listings[0];
   const { id } = (await call("POST", "/orders", { listing_id: listing.id, qty: 10 }, t.buyer)).body.order;
   assert.equal((await rate("order", id, 5, "buyer")).status, 409); // not finished yet
-  for (const [a, who] of [["pay", "buyer"], ["ship", "farmer"], ["deliver", "farmer"], ["confirm", "buyer"]]) await call("POST", `/orders/${id}/${a}`, undefined, t[who]);
+  await payOrder(call, id, t.buyer);
+  for (const [a, who] of [["ship", "farmer"], ["deliver", "farmer"], ["confirm", "buyer"]]) await call("POST", `/orders/${id}/${a}`, undefined, t[who]);
   assert.equal((await rate("order", id, 5, "farmer")).status, 404); // sellers cannot rate themselves
   assert.equal((await rate("order", id, 0, "buyer")).status, 400);
   assert.equal((await rate("order", id, 4.5, "buyer")).status, 400);

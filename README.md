@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments, SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
+> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment. The Landing, Impact, Courses, Profile and Track screens still show sample data.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -70,7 +70,10 @@ npm run test:server   # API tests
 | `PATCH /api/credit/applications/:id` | Lender sets `approved` or `declined` |
 | `POST /api/orders` | Buyer orders from a listing: `listing_id`, `qty` |
 | `GET /api/orders`, `GET /api/orders/:id` | Orders where you are the buyer or the farmer |
-| `POST /api/orders/:id/:action` | `pay` and `confirm` (buyer), `ship` and `deliver` (farmer), `cancel` (either, before shipping) |
+| `POST /api/orders/:id/:action` | `confirm` (buyer), `ship` and `deliver` (farmer), `cancel` (either, before shipping). Paying goes through `/api/payments` |
+| `POST /api/payments` | Buyer starts a bKash-style checkout: `order_id`, `phone`. Returns a one-time code (shown on screen, no SMS) |
+| `POST /api/payments/:id/confirm` | Confirm with `otp` and `pin` (demo PIN `12345`); the order moves into escrow. 3 wrong tries lock it; it expires in 5 minutes |
+| `GET /api/payments` | Your money history (charges, payouts, refunds) with transaction ids and totals |
 | `GET /api/auctions` | Buyers see all auctions, farmers see their own |
 | `POST /api/auctions` | Farmer starts an auction (up to 72 hours) |
 | `POST /api/auctions/:id/bids` | Buyer bids at least the top bid plus the increment |
@@ -123,7 +126,7 @@ Notifications are created for new orders and order steps, auction bids, outbids 
 
 Buyers rate sellers after an order completes, farmers rate workers after a job and experts after an answer. Averages show on listings, worker cards and expert cards. Ratings do not feed the credit score yet, because they are easy to fake with second accounts.
 
-Order flow: placed, paid_escrow, in_transit, delivered, released. **Escrow payment is simulated**; no money moves and bKash is not connected yet.
+Order flow: placed, paid_escrow, in_transit, delivered, released. **Payments are simulated.** The checkout looks like bKash (number, one-time code, PIN) and produces a transaction id and receipt, but no real money moves. On confirm the farmer gets a payout record; cancelling after payment records a refund. In production the checkout is off unless `SIMULATED_PAYMENTS=1` is set. A real bKash merchant integration would replace the two checkout steps in `server/routes/payments.js`.
 
 The credit score is a rule-based scorecard (`server/credit.js`), not a trained model. It uses platform sales, order completion and membership time only. Mobile-money, yield and weather data are not included yet. A loan needs at least 3 completed sales. Lender accounts cannot be self-registered; the demo lender is `01911000004`.
 
