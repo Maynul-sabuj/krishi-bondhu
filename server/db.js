@@ -16,6 +16,9 @@ export function openDb(file = process.env.DB_FILE || "server/data/krishi.db") {
   if (!db.prepare("PRAGMA table_info(buyer_requests)").all().some((c) => c.name === "status")) {
     db.exec("ALTER TABLE buyer_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
   }
+  if (!db.prepare("PRAGMA table_info(doctor_scans)").all().some((c) => c.name === "kind")) {
+    db.exec("ALTER TABLE doctor_scans ADD COLUMN kind TEXT NOT NULL DEFAULT 'scan'");
+  }
   // Course content is static, so it is (re)loaded on every start; this also covers older databases.
   const addCourse = db.prepare(
     "INSERT OR IGNORE INTO courses (id, cat, title_bn, title_en, level_bn, level_en, lessons, mins, by_bn, by_en, emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
@@ -54,6 +57,7 @@ CREATE INDEX IF NOT EXISTS idx_sms_phone ON sms_log(phone, id);
 CREATE TABLE IF NOT EXISTS doctor_scans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL DEFAULT 'scan',
   ok INTEGER NOT NULL,
   crop TEXT,
   disease TEXT,

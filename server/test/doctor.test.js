@@ -143,3 +143,55 @@ test("clean() and sniffImage() handle junk safely", () => {
   assert.equal(sniffImage(Buffer.from("hello")), null);
   assert.equal(sniffImage(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])), "image/png");
 });
+
+const textReply = (text) => new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status: 200 });
+
+test("free-text questions go to the AI with the last turns, and the answer comes back", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  delete process.env.DOCTOR_DAILY_LIMIT;
+  reply = () => textReply("Use **mancozeb** 2 g per litre.");
+  const r = await call("/doctor/ask", t.rahim, {
+    message: "How much should I spray?",
+    history: [{ me: false, text: "stray assistant turn first" }, { me: true, text: "my tomato has spots" }, { me: false, text: "Which spots?" }, { me: true, text: "How much should I spray?" }],
+  });
+  assert.equal(r.status, 200);
+  assert.match(r.body.reply, /mancozeb/);
+  const msgs = sent.json.messages;
+  assert.equal(msgs[0].role, "user"); // must start with a user turn
+  assert.equal(msgs.at(-1).content, "How much should I spray?");
+  assert.ok(msgs.every((m, i) => i === 0 || m.role !== msgs[i - 1].role)); // roles alternate
+  assert.match(sent.json.system, /Jhenaidah/);
+});
+
+test("ask is for signed-in farmers, validates input, and reports AI failures", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  assert.equal((await call("/doctor/ask", null, { message: "hi" })).status, 401);
+  assert.equal((await call("/doctor/ask", t.buyer, { message: "hi" })).status, 403);
+  assert.equal((await call("/doctor/ask", t.rahim, { message: "  " })).status, 400);
+  assert.equal((await call("/doctor/ask", t.rahim, { message: "x".repeat(501) })).status, 400);
+  const quiet = console.error; console.error = () => {};
+  try {
+    reply = () => new Response("busy", { status: 529 });
+    assert.equal((await call("/doctor/ask", t.rahim, { message: "hello" })).status, 503);
+    reply = () => textReply("");
+    assert.equal((await call("/doctor/ask", t.rahim, { message: "hello" })).status, 502);
+  } finally { console.error = quiet; }
+  delete process.env.ANTHROPIC_API_KEY;
+  assert.equal((await call("/doctor/ask", t.rahim, { message: "hello" })).body.code, "not_configured");
+});
+
+test("questions have their own daily limit and do not use up photo scans", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  process.env.ASK_DAILY_LIMIT = "2";
+  reply = () => textReply("ok");
+  const before = (await call("/doctor/status", t.salma)).body;
+  const used = before.ask_remaining;
+  assert.equal(used, 2);
+  assert.equal((await call("/doctor/ask", t.salma, { message: "one" })).status, 200);
+  assert.equal((await call("/doctor/ask", t.salma, { message: "two" })).status, 200);
+  const third = await call("/doctor/ask", t.salma, { message: "three" });
+  assert.equal(third.status, 429);
+  assert.equal((await call("/doctor/status", t.salma)).body.ask_remaining, 0);
+  assert.equal((await call("/doctor/history", t.salma)).body.length, 0); // chats are not scan history
+  delete process.env.ASK_DAILY_LIMIT;
+});

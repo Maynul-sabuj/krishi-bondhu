@@ -91,7 +91,7 @@ Wages are simulated. Demo worker: `01611000005`.
 | `PUT /api/profile` | Edit name, district, village, land (acres), main crops |
 | `GET /api/courses` | Courses with the farmer's progress and certificate count |
 | `POST /api/courses/:id/lessons/:n/complete` | Mark lesson `n` done (lessons unlock in order) |
-| `GET /api/doctor/status`, `POST /api/doctor`, `GET /api/doctor/history` | AI crop doctor (farmers): send a photo, get a bilingual diagnosis. Returns 501 `not_configured` without an API key, 429 after the daily limit |
+| `GET /api/doctor/status`, `POST /api/doctor`, `POST /api/doctor/ask`, `GET /api/doctor/history` | AI crop doctor (farmers): send a photo, get a bilingual diagnosis. Returns 501 `not_configured` without an API key, 429 after the daily limit |
 | `POST /api/assistant` | Farm assistant: answers price, credit, order and listing questions from the farmer's own data (keyword-based, not an AI model). Returns `intent: null` for anything else |
 | `GET /api/dashboard` | Farmer dashboard: 6-month income and kg sold, open orders, active listings, credit score |
 | `GET /api/requests` | Buyer: own requests with offers. Farmer: open requests from buyers |
@@ -186,9 +186,11 @@ The photo diagnosis calls the Anthropic Messages API from the server (`server/do
 ```
 ANTHROPIC_API_KEY=your-key
 CROP_DOCTOR_MODEL=claude-sonnet-5-5   # optional
-DOCTOR_DAILY_LIMIT=15                 # optional, scans per farmer per 24 h
+DOCTOR_DAILY_LIMIT=15                 # optional, photo scans per farmer per 24 h
+ASK_DAILY_LIMIT=40                    # optional, typed questions per farmer per 24 h
 ```
 
+- Typed questions: the assistant first tries to answer from the farmer's own data (credit, orders, listings, prices, weather). Anything else goes to the AI, with the last few messages for context (`POST /api/doctor/ask`).
 - With no key the app keeps showing the pre-written sample diagnoses, and `POST /api/doctor` returns 501.
 - The phone shrinks the photo to 1280 px before upload. The server checks the real file type (JPEG, PNG or WebP) and a 5 MB limit.
 - The model must call a `report_diagnosis` tool, and its output is checked and trimmed before it reaches the app. A photo that is not a plant or is too unclear gets a "try again" message, not a guessed disease.

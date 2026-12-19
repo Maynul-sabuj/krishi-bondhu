@@ -92,7 +92,7 @@ export default function Assistant() {
 
   const live = Boolean(liveUser("farmer"));
   const [ai, setAi] = useState(false); // does the server have an AI key?
-  useEffect(() => { if (live) api("/doctor/status").then((s) => setAi(s.configured && s.remaining > 0)).catch(() => {}); }, [live]);
+  useEffect(() => { if (live) api("/doctor/status").then((s) => setAi(s.configured)).catch(() => {}); }, [live]);
   const chips = live ? [...assistantQA.map((qa) => qa.q), ["📦 আমার অর্ডারের অবস্থা কী?", "📦 What is the status of my orders?"], ["🧺 আমার তালিকা কী কী?", "🧺 What are my listings?"]] : assistantQA.map((qa) => qa.q);
 
   const ask = async (text) => {
@@ -106,7 +106,18 @@ export default function Assistant() {
         setTyping(true);
         const res = await api("/assistant", { method: "POST", body: { message: text.slice(0, 300) } });
         if (res.intent) { setTyping(false); setMsgs((m) => [...m, { text: res.reply[lang === "bn" ? "bn" : "en"] }]); return; }
-      } catch { /* fall through to the sample answers */ }
+      } catch { /* fall through to the next answer source */ }
+      if (ai) {
+        // No data answer: ask the AI, with the last few turns for context.
+        try {
+          const history = msgs.filter((m) => m.text).slice(-6).map((m) => ({ me: Boolean(m.me), text: m.text }));
+          const res = await api("/doctor/ask", { method: "POST", body: { message: text.slice(0, 500), history } });
+          setTyping(false); setMsgs((m) => [...m, { text: res.reply }]); return;
+        } catch (err) {
+          if (err.status === 429) { setTyping(false); setMsgs((m) => [...m, { text: t("আজকের প্রশ্নের সীমা শেষ। কাল আবার চেষ্টা করুন বা বিশেষজ্ঞকে জিজ্ঞাসা করুন।", "You've used today's questions. Try again tomorrow or ask an expert.") }]); return; }
+          /* otherwise fall through to the sample answers */
+        }
+      }
       setTyping(false);
     }
     const hit = assistantQA.find((qa) => qa.keys.some((k) => low.includes(k)));
@@ -148,7 +159,7 @@ export default function Assistant() {
       <div className="card flex h-[72vh] flex-col overflow-hidden">
         <div className="flex items-center gap-3 border-b bg-gradient-to-r from-leaf-700 to-leaf-600 p-4 text-white">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20"><Bot /></span>
-          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{live ? (ai ? t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি থেকে রোগ: AI", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis: AI") : t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি থেকে রোগ: নমুনা উত্তর", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis: sample")) : t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
+          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{live ? (ai ? t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি ও অন্য প্রশ্ন: AI", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis and other questions: AI") : t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি থেকে রোগ: নমুনা উত্তর", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis: sample")) : t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-leaf-50/40 p-4">
           {msgs.length === 0 && (
