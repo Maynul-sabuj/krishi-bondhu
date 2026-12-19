@@ -5,6 +5,7 @@ services:
     name: krishi-bondhu-api
     runtime: node
     plan: free
+    region: frankfurt # next to the Supabase project (eu-west-1, Ireland); keep the API and database close together
     buildCommand: npm ci --omit=dev
     startCommand: npm run server:start
     healthCheckPath: /api/health
