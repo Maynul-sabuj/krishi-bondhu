@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI (disease answers on the assistant screen are pre-written samples; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment.
+> **Not built yet:** the crop doctor AI is built but **untested with a live API key** (without a key the assistant shows pre-written sample diagnoses; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -25,7 +25,7 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/track/KB-2481` | Order tracking: real order status with the time of each step (no map or live GPS) |
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
-| `#/app/doctor` | Crop doctor and AI assistant in one chat: send a leaf photo for a diagnosis and treatment, or ask a question (prototype: pre-written sample answers only) |
+| `#/app/doctor` | Crop doctor and AI assistant in one chat: send a leaf photo for a diagnosis and treatment, or ask a question (photo diagnosis uses the AI when `ANTHROPIC_API_KEY` is set, otherwise samples) |
 | `#/app/auctions` | Live crop auctions with countdown, and a form to start an auction |
 | `#/app/auctions/101` | Auction detail: place a bid, bid history |
 | `#/app/warehouse` | Book dry or cold storage space near you |
@@ -91,6 +91,7 @@ Wages are simulated. Demo worker: `01611000005`.
 | `PUT /api/profile` | Edit name, district, village, land (acres), main crops |
 | `GET /api/courses` | Courses with the farmer's progress and certificate count |
 | `POST /api/courses/:id/lessons/:n/complete` | Mark lesson `n` done (lessons unlock in order) |
+| `GET /api/doctor/status`, `POST /api/doctor`, `GET /api/doctor/history` | AI crop doctor (farmers): send a photo, get a bilingual diagnosis. Returns 501 `not_configured` without an API key, 429 after the daily limit |
 | `POST /api/assistant` | Farm assistant: answers price, credit, order and listing questions from the farmer's own data (keyword-based, not an AI model). Returns `intent: null` for anything else |
 | `GET /api/dashboard` | Farmer dashboard: 6-month income and kg sold, open orders, active listings, credit score |
 | `GET /api/requests` | Buyer: own requests with offers. Farmer: open requests from buyers |
@@ -172,3 +173,20 @@ Then check your keys with one real text: `npm run sms:test -- 01XXXXXXXXX`. **Th
 - With no `SMS_PROVIDER`, nothing is sent: the code is shown on screen in development, and in production only if `SHOW_DEV_CODES=1` (hosted demo). A production server with neither prints a warning at start-up.
 - If the provider fails, the login screen says the SMS could not be sent; provider details stay in the server log.
 - Behind a hosting proxy set `TRUST_PROXY=1`, otherwise the per-network limit is switched off.
+
+## AI crop doctor
+
+The photo diagnosis calls the Anthropic Messages API from the server (`server/doctor.js`). Put your key in `.env`, never in the code:
+
+```
+ANTHROPIC_API_KEY=your-key
+CROP_DOCTOR_MODEL=claude-sonnet-5-5   # optional
+DOCTOR_DAILY_LIMIT=15                 # optional, scans per farmer per 24 h
+```
+
+- With no key the app keeps showing the pre-written sample diagnoses, and `POST /api/doctor` returns 501.
+- The phone shrinks the photo to 1280 px before upload. The server checks the real file type (JPEG, PNG or WebP) and a 5 MB limit.
+- The model must call a `report_diagnosis` tool, and its output is checked and trimmed before it reaches the app. A photo that is not a plant or is too unclear gets a "try again" message, not a guessed disease.
+- Low confidence (under 70%) shows a warning to see an expert, and every result says it is an AI estimate from one photo.
+- Each scan costs API money, so the daily limit counts every attempt, including failed ones.
+- **Not tested with a live key or with real crop photos.** It was tested with a stubbed API only. Judge the diagnoses with an agronomist before relying on them, especially the doses.

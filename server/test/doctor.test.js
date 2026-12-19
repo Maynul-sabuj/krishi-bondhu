@@ -1,0 +1,145 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { openDb } from "../db.js";
+import { seed } from "../seed.js";
+import { createApp } from "../app.js";
+import { hooks } from "../routes/doctor.js";
+import { clean, sniffImage } from "../doctor.js";
+
+let server, base, t, sent, reply;
+const realFetch = globalThis.fetch;
+const KEY = process.env.ANTHROPIC_API_KEY;
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]).toString("base64");
+const P = (en, bn = en + "-bn") => ({ bn, en });
+const good = {
+  is_plant: true, clear_enough: true, healthy: false, crop: P("Tomato", "টমেটো"), disease: P("Late blight", "লেট ব্লাইট"), scientific_name: "Phytophthora infestans",
+  confidence: 88, severity: "moderate", signs: [P("Brown spots")], steps: [P("Remove leaves"), P("Mancozeb 2 g/litre")], avoid: P("Do not mix sprays"),
+};
+const apiReply = (input) => new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }, { type: "tool_use", name: "report_diagnosis", input }] }), { status: 200 });
+hooks.fetchImpl = async (url, opts) => { sent = { url, ...opts, json: JSON.parse(opts.body) }; return reply(); };
+const call = async (path, token, body) => {
+  const res = await realFetch(base + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
+  return { status: res.status, body: await res.json() };
+};
+const login = async (phone) => {
+  const r = await realFetch(base + "/auth/request-otp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone }) });
+  const { devCode } = await r.json();
+  const v = await realFetch(base + "/auth/verify-otp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, code: devCode }) });
+  return (await v.json()).token;
+};
+before(async () => {
+  const db = openDb(":memory:");
+  seed(db);
+  server = createApp(db).listen(0);
+  base = `http://localhost:${server.address().port}/api`;
+  t = { rahim: await login("01711000001"), salma: await login("01711000002"), buyer: await login("01811000003") };
+});
+after(() => {
+  server.close();
+  if (KEY === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = KEY;
+  delete process.env.DOCTOR_DAILY_LIMIT;
+});
+
+test("without a key the doctor says it is not configured", async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  assert.equal((await call("/doctor/status", t.rahim)).body.configured, false);
+  const r = await call("/doctor", t.rahim, { image: JPEG });
+  assert.equal(r.status, 501);
+  assert.equal(r.body.code, "not_configured");
+});
+
+test("only signed-in farmers can use it", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  assert.equal((await call("/doctor", null, { image: JPEG })).status, 401);
+  assert.equal((await call("/doctor", t.buyer, { image: JPEG })).status, 403);
+});
+
+test("a good photo is sent with the key and image, and the diagnosis comes back cleaned", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  reply = () => apiReply({ ...good, confidence: 140, extra: "ignored", steps: [...good.steps, { bn: "", en: "no bn" }] });
+  const r = await call("/doctor", t.rahim, { image: `data:image/jpeg;base64,${JPEG}`, note: "spots since Monday", lang: "en" });
+  assert.equal(r.status, 200);
+  const d = r.body.diagnosis;
+  assert.equal(d.disease.en, "Late blight");
+  assert.equal(d.confidence, 100); // clamped
+  assert.equal(d.steps.length, 2); // the step with no Bangla is dropped
+  assert.equal(d.extra, undefined);
+  assert.equal(sent.url, "https://api.anthropic.com/v1/messages");
+  assert.equal(sent.headers["x-api-key"], "sk-test-key");
+  assert.ok(sent.headers["anthropic-version"]);
+  const content = sent.json.messages[0].content;
+  assert.equal(content[0].type, "image");
+  assert.equal(content[0].source.media_type, "image/jpeg");
+  assert.equal(content[0].source.data, JPEG);
+  assert.match(content[1].text, /spots since Monday/);
+  assert.notEqual(sent.json.tool_choice?.type, "tool"); // forced tool use is rejected by some models
+  assert.equal(JSON.stringify(sent).includes("sk-test-key"), true); // header only
+  assert.equal(JSON.stringify(sent.json).includes("sk-test-key"), false);
+});
+
+test("bad uploads are refused before any AI call", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  sent = null;
+  assert.equal((await call("/doctor", t.rahim, {})).status, 400);
+  assert.equal((await call("/doctor", t.rahim, { image: "not base64!!" })).status, 400);
+  assert.equal((await call("/doctor", t.rahim, { image: Buffer.from("GIF89a....").toString("base64") })).status, 400); // not jpeg/png/webp
+  assert.equal((await call("/doctor", t.rahim, { image: JPEG, note: "x".repeat(301) })).status, 400);
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(6 * 1024 * 1024)]).toString("base64");
+  assert.equal((await call("/doctor", t.rahim, { image: big })).status, 413);
+  assert.equal(sent, null);
+});
+
+test("a photo that is not a plant, or unclear, is not stored as a diagnosis", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  reply = () => apiReply({ is_plant: false, clear_enough: true, healthy: false, confidence: 10, severity: "none" });
+  const a = await call("/doctor", t.salma, { image: JPEG });
+  assert.equal(a.body.diagnosis.is_plant, false);
+  reply = () => apiReply({ ...good, steps: [] }); // no treatment = unusable
+  const b = await call("/doctor", t.salma, { image: JPEG });
+  assert.equal(b.body.diagnosis.clear_enough, false);
+  assert.equal((await call("/doctor/history", t.salma)).body.length, 0);
+});
+
+test("history keeps the farmer's own good scans only", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  reply = () => apiReply(good);
+  await call("/doctor", t.rahim, { image: JPEG });
+  const h = (await call("/doctor/history", t.rahim)).body;
+  assert.ok(h.length >= 1);
+  assert.equal(h[0].disease, "Late blight");
+  assert.equal((await call("/doctor/history", t.salma)).body.length, 0);
+});
+
+test("AI service errors become clear messages, and still count toward the daily limit", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  const quiet = console.error; console.error = () => {};
+  try {
+    reply = () => new Response("nope", { status: 401 });
+    assert.equal((await call("/doctor", t.salma, { image: JPEG })).status, 502);
+    reply = () => new Response("slow down", { status: 429 });
+    assert.equal((await call("/doctor", t.salma, { image: JPEG })).status, 503);
+    reply = () => new Response(JSON.stringify({ content: [{ type: "text", text: "sorry" }] }), { status: 200 });
+    assert.equal((await call("/doctor", t.salma, { image: JPEG })).status, 502); // no tool call
+    reply = () => { throw new Error("offline"); };
+    assert.equal((await call("/doctor", t.salma, { image: JPEG })).status, 502);
+  } finally { console.error = quiet; }
+});
+
+test("the daily limit stops a farmer, and the status shows what is left", async () => {
+  process.env.ANTHROPIC_API_KEY = "sk-test-key";
+  process.env.DOCTOR_DAILY_LIMIT = "2";
+  reply = () => apiReply(good);
+  const s = (await call("/doctor/status", t.salma)).body;
+  assert.equal(s.configured, true);
+  assert.equal(s.remaining, 0); // salma already used scans above
+  const r = await call("/doctor", t.salma, { image: JPEG });
+  assert.equal(r.status, 429);
+  assert.equal(r.body.code, "limit");
+});
+
+test("clean() and sniffImage() handle junk safely", () => {
+  assert.equal(clean(null).confidence, 0);
+  assert.equal(clean({ severity: "weird", confidence: "abc" }).severity, "moderate");
+  assert.equal(sniffImage(Buffer.from("hello")), null);
+  assert.equal(sniffImage(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])), "image/png");
+});

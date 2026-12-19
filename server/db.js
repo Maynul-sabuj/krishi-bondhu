@@ -51,6 +51,17 @@ CREATE TABLE IF NOT EXISTS sms_log (
 );
 CREATE INDEX IF NOT EXISTS idx_sms_phone ON sms_log(phone, id);
 
+CREATE TABLE IF NOT EXISTS doctor_scans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  ok INTEGER NOT NULL,
+  crop TEXT,
+  disease TEXT,
+  confidence INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_doctor_user ON doctor_scans(user_id, id);
+
 CREATE TABLE IF NOT EXISTS listings (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   farmer_id INTEGER NOT NULL REFERENCES users(id),

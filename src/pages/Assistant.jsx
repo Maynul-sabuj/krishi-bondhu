@@ -8,9 +8,38 @@ import { diagnoses } from "../data";
 import { useLang } from "../i18n";
 import { api, liveUser } from "../api";
 
-// Prototype only. Text answers are pre-written and picked by keyword, and photo
-// "diagnoses" are pre-written samples. The real assistant (retrieval over DAE/BARI
-// guides + farm data) and the image model are built in the Dec 11–20 window.
+// Signed-in farmers get a real AI diagnosis of their photo when the server has an API key (see
+// server/doctor.js). Otherwise, and on the static demo site, photo "diagnoses" are pre-written samples.
+// Text answers: farm-data questions go to the backend; the rest are pre-written sample answers.
+const SEVERITY = { none: ["সুস্থ", "Healthy"], early: ["প্রাথমিক", "Early"], moderate: ["মাঝারি", "Moderate"], severe: ["মারাত্মক", "Severe"] };
+const pr = (p) => [p.bn, p.en];
+
+// Turn the server's AI reply into the shape the Diagnosis card shows.
+function fromAi(a) {
+  return {
+    ai: true, healthy: a.healthy, crop: pr(a.crop), disease: a.healthy ? ["সুস্থ দেখাচ্ছে", "Looks healthy"] : pr(a.disease), sci: a.scientific_name,
+    confidence: a.confidence, severity: SEVERITY[a.severity], signs: a.signs.map(pr), steps: a.steps.map(pr), avoid: a.avoid.bn && a.avoid.en ? pr(a.avoid) : null,
+    others: a.other_possibilities.map(pr),
+  };
+}
+
+// Shrink a phone photo before upload: 1280 px wide JPEG is plenty for a leaf and keeps it far below the size limit.
+function shrink(file, max = 1280) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable")); };
+    img.src = url;
+  });
+}
 const samples = [
   { label: ["টমেটো পাতা", "Tomato leaf"], emoji: "🍅", i: 0 },
   { label: ["ধান পাতা", "Rice leaf"], emoji: "🌾", i: 1 },
@@ -28,21 +57,23 @@ function Diagnosis({ d }) {
   return (
     <div className="w-full space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><div className="text-xs text-slate-500">{t(d.crop)} · {t("সম্ভাব্য রোগ", "Likely disease")}</div><div className="text-lg font-bold text-red-700">{t(d.disease)}</div><div className="text-xs italic text-slate-500">{d.sci}</div></div>
+        <div><div className="text-xs text-slate-500">{t(d.crop)} · {d.healthy ? t("অবস্থা", "Condition") : t("সম্ভাব্য রোগ", "Likely disease")}</div><div className={`text-lg font-bold ${d.healthy ? "text-leaf-700" : "text-red-700"}`}>{t(d.disease)}</div>{d.sci && <div className="text-xs italic text-slate-500">{d.sci}</div>}</div>
         <div className="text-right"><div className="text-2xl font-bold text-leaf-700">{n(d.confidence)}%</div><div className="text-xs text-slate-500">{t("নিশ্চয়তা", "Confidence")} · {t(d.severity)}</div></div>
       </div>
+      {d.ai && d.confidence < 70 && <div className="flex items-start gap-2 rounded-xl bg-red-50 p-2.5 text-red-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {t("আমি নিশ্চিত নই। ওষুধ দেওয়ার আগে বিশেষজ্ঞকে ছবি দেখান।", "I am not sure. Show the photo to an expert before spraying anything.")}</div>}
       <ul className="flex flex-wrap gap-1.5">{d.signs.map((s) => <li key={s[1]} className="chip bg-red-50 text-red-700">{t(s)}</li>)}</ul>
       <div>
         <div className="flex items-center gap-1.5 font-semibold"><CheckCircle2 size={16} className="text-leaf-600" /> {t("কী করবেন", "Treatment")}</div>
         <ol className="mt-1 list-decimal space-y-1 pl-5">{d.steps.map((s) => <li key={s[1]}>{t(s)}</li>)}</ol>
       </div>
-      <div className="flex items-start gap-2 rounded-xl bg-paddy-100 p-2.5 text-soil-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {t(d.avoid)}</div>
-      <div className="font-semibold text-leaf-700">{t(d.saved)}</div>
+      {d.avoid && <div className="flex items-start gap-2 rounded-xl bg-paddy-100 p-2.5 text-soil-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {t(d.avoid)}</div>}
+      {d.others?.length > 0 && <div className="text-xs text-slate-500">{t("অন্য সম্ভাবনা", "Could also be")}: {d.others.map((o) => t(o)).join(" · ")}</div>}
+      {d.saved && <div className="font-semibold text-leaf-700">{t(d.saved)}</div>}
       <div className="flex flex-wrap gap-2">
         <button className="btn-ghost py-1.5 text-xs"><Volume2 size={14} /> {t("বাংলায় শুনুন", "Listen in Bangla")}</button>
         <Link to="/app/experts" className="btn-primary py-1.5 text-xs"><PhoneCall size={14} /> {t("বিশেষজ্ঞকে দেখান", "Confirm with an expert")}</Link>
       </div>
-      <p className="text-[11px] text-slate-400">{t("প্রোটোটাইপ: নমুনা ফলাফল, এখনো কোনো মডেল চলছে না।", "Prototype: sample diagnosis, no model is running yet.")}</p>
+      <p className="text-[11px] text-slate-400">{d.ai ? t("AI-র অনুমান, একটি ছবি থেকে। নিশ্চিত হতে বিশেষজ্ঞের পরামর্শ নিন। ওষুধের মাত্রা লেবেল মিলিয়ে নিন।", "An AI estimate from one photo. Confirm with an expert, and check doses against the product label.") : t("প্রোটোটাইপ: নমুনা ফলাফল, এখনো কোনো মডেল চলছে না।", "Prototype: sample diagnosis, no model is running yet.")}</p>
     </div>
   );
 }
@@ -60,6 +91,8 @@ export default function Assistant() {
   const reply = (msg, delay = 900) => { setTyping(true); setTimeout(() => { setTyping(false); setMsgs((m) => [...m, msg]); }, delay); };
 
   const live = Boolean(liveUser("farmer"));
+  const [ai, setAi] = useState(false); // does the server have an AI key?
+  useEffect(() => { if (live) api("/doctor/status").then((s) => setAi(s.configured && s.remaining > 0)).catch(() => {}); }, [live]);
   const chips = live ? [...assistantQA.map((qa) => qa.q), ["📦 আমার অর্ডারের অবস্থা কী?", "📦 What is the status of my orders?"], ["🧺 আমার তালিকা কী কী?", "🧺 What are my listings?"]] : assistantQA.map((qa) => qa.q);
 
   const ask = async (text) => {
@@ -85,7 +118,29 @@ export default function Assistant() {
     setMsgs((m) => [...m, { me: true, img }]);
     reply({ diag: diagnoses[idx] }, 1600);
   };
-  const onFile = (e) => { const f = e.target.files?.[0]; if (f) scan({ src: URL.createObjectURL(f) }, 0); e.target.value = ""; };
+  const onFile = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const img = { src: URL.createObjectURL(f) };
+    if (!(live && ai)) return scan(img, 0);
+    setShowSamples(false);
+    setMsgs((m) => [...m, { me: true, img }]);
+    setTyping(true);
+    const say = (text) => { setTyping(false); setMsgs((m) => [...m, { text }]); };
+    try {
+      const image = await shrink(f);
+      const { diagnosis: a } = await api("/doctor", { method: "POST", body: { image, lang } });
+      if (!a.is_plant) return say(t("এটা ফসলের ছবি মনে হচ্ছে না। পাতা বা ফলের কাছ থেকে একটি পরিষ্কার ছবি তুলুন।", "That does not look like a crop. Take a clear close-up of the leaf or fruit."));
+      if (!a.clear_enough) return say(t("ছবি দেখে বোঝা যাচ্ছে না। দিনের আলোয়, কাছ থেকে, আক্রান্ত পাতার ছবি তুলুন। অথবা বিশেষজ্ঞকে জিজ্ঞাসা করুন।", "I can't tell from this photo. Try a close-up of an affected leaf in daylight, or ask an expert."));
+      setTyping(false);
+      setMsgs((m) => [...m, { diag: fromAi(a) }]);
+    } catch (err) {
+      if (err.data?.code === "not_configured") { setAi(false); setTyping(false); return reply({ diag: diagnoses[0] }, 300); }
+      say(err.status === 429 ? t("আজকের স্ক্যানের সীমা শেষ। কাল আবার চেষ্টা করুন বা বিশেষজ্ঞকে দেখান।", "You've used today's scans. Try again tomorrow or ask an expert.")
+        : t("এখন ছবি দেখা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।", "Couldn't check the photo just now. Please try again in a moment."));
+    }
+  };
 
   return (
     <>
@@ -93,7 +148,7 @@ export default function Assistant() {
       <div className="card flex h-[72vh] flex-col overflow-hidden">
         <div className="flex items-center gap-3 border-b bg-gradient-to-r from-leaf-700 to-leaf-600 p-4 text-white">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20"><Bot /></span>
-          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{live ? t("দাম, ঋণ, অর্ডার ও তালিকা: আপনার আসল তথ্য থেকে · রোগ ও আবহাওয়া: নমুনা উত্তর", "Prices, credit, orders, listings: from your real data · disease and weather: sample answers") : t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
+          <div><b>{t("কৃষি বন্ধু AI", "Krishi Bondhu AI")}</b><div className="text-xs text-leaf-100">{live ? (ai ? t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি থেকে রোগ: AI", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis: AI") : t("দাম, ঋণ, অর্ডার, তালিকা ও আবহাওয়া: আপনার আসল তথ্য থেকে · ছবি থেকে রোগ: নমুনা উত্তর", "Prices, credit, orders, listings, weather: from your real data · photo diagnosis: sample")) : t("ছবি দেখে রোগ চেনে · আপনার খামারের তথ্য জানে · নমুনা উত্তর", "Diagnoses from photos · knows your farm · sample answers")}</div></div>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto bg-leaf-50/40 p-4">
           {msgs.length === 0 && (

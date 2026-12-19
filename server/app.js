@@ -19,6 +19,7 @@ import dashboardRoutes from "./routes/dashboard.js";
 import requestRoutes from "./routes/requests.js";
 import weatherRoutes from "./routes/weather.js";
 import paymentRoutes from "./routes/payments.js";
+import doctorRoutes from "./routes/doctor.js";
 import statsRoutes from "./routes/stats.js";
 
 export function createApp(db) {
@@ -26,6 +27,8 @@ export function createApp(db) {
   // Behind a hosting proxy (Render etc.) set TRUST_PROXY=1 so req.ip is the visitor, not the proxy.
   if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
   app.use(cors());
+  // The crop doctor takes base64 photos, so it is mounted first and parses its own (bigger) body after sign-in.
+  app.use("/api/doctor", doctorRoutes(db));
   app.use(express.json({ limit: "1mb" }));
   app.get("/api/health", (_req, res) => res.json({ ok: true, service: "krishi-bondhu-api" }));
   app.use("/api/auth", authRoutes(db));
