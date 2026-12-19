@@ -3,8 +3,12 @@ import { openDb } from "./db.js";
 import { seed } from "./seed.js";
 import { isRealSms } from "./sms.js";
 
-const db = openDb();
-if (seed(db)) console.log("Seeded demo data");
+const db = await openDb();
+if (await seed(db)) console.log("Seeded demo data");
+console.log(`Database: ${db.kind === "postgres" ? "Postgres (DATABASE_URL)" : "local PGlite (set DATABASE_URL to use Supabase)"}`);
+if (process.env.NODE_ENV === "production" && db.kind !== "postgres") {
+  console.warn("WARNING: production is running on the local PGlite database, which is wiped on most hosts. Set DATABASE_URL to your Supabase connection string.");
+}
 if (process.env.NODE_ENV === "production" && !isRealSms() && process.env.SHOW_DEV_CODES !== "1") {
   console.warn("WARNING: no SMS provider is set and SHOW_DEV_CODES is not 1, so nobody can receive a login code. Set SMS_PROVIDER or SHOW_DEV_CODES=1 (demo only).");
 }

@@ -15,24 +15,25 @@ export function normalizePhone(input) {
 
 const hash = (code, phone) => createHash("sha256").update(`${phone}:${code}:${SECRET()}`).digest("hex");
 
-export function issueOtp(db, phone) {
+export async function issueOtp(db, phone) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  db.prepare(
+  await db.run(
     `INSERT INTO otps (phone, code_hash, expires_at, attempts) VALUES (?, ?, ?, 0)
      ON CONFLICT(phone) DO UPDATE SET code_hash = excluded.code_hash,
-       expires_at = excluded.expires_at, attempts = 0`
-  ).run(phone, hash(code, phone), Date.now() + OTP_TTL_MS);
+       expires_at = excluded.expires_at, attempts = 0`,
+    phone, hash(code, phone), Date.now() + OTP_TTL_MS
+  );
   return code; // Day 6: send via SMS gateway instead of returning it
 }
 
-export function checkOtp(db, phone, code) {
-  const row = db.prepare("SELECT * FROM otps WHERE phone = ?").get(phone);
+export async function checkOtp(db, phone, code) {
+  const row = await db.get("SELECT * FROM otps WHERE phone = ?", phone);
   if (!row || row.expires_at < Date.now() || row.attempts >= MAX_ATTEMPTS) return false;
-  db.prepare("UPDATE otps SET attempts = attempts + 1 WHERE phone = ?").run(phone);
+  await db.run("UPDATE otps SET attempts = attempts + 1 WHERE phone = ?", phone);
   const a = Buffer.from(hash(String(code), phone));
   const b = Buffer.from(row.code_hash);
   const ok = a.length === b.length && timingSafeEqual(a, b);
-  if (ok) db.prepare("DELETE FROM otps WHERE phone = ?").run(phone);
+  if (ok) await db.run("DELETE FROM otps WHERE phone = ?", phone);
   return ok;
 }
 
@@ -55,11 +56,11 @@ export function verifyToken(token) {
 
 // Express middleware factory
 export function requireAuth(db, ...roles) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
     const payload = m && verifyToken(m[1]);
     if (!payload) return res.status(401).json({ error: "Not signed in" });
-    const user = db.prepare("SELECT * FROM users WHERE id = ?").get(payload.sub);
+    const user = await db.get("SELECT * FROM users WHERE id = ?", payload.sub);
     if (!user) return res.status(401).json({ error: "Unknown user" });
     if (roles.length && !roles.includes(user.role)) return res.status(403).json({ error: "Not allowed for this role" });
     req.user = user;

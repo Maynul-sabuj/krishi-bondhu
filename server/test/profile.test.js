@@ -18,8 +18,8 @@ const token = async (phone) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode })).body.token;
 };
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  const db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   t = { rahim: await token("01711000001"), salma: await token("01711000002"), buyer: await token("01811000003") };

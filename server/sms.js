@@ -4,6 +4,7 @@
 // The BulkSMSBD request format below follows its public HTTP API as we understand it, but it has NOT been
 // verified against a live account. Run `npm run sms:test -- 01XXXXXXXXX` with your keys to check it.
 import { maskPhone } from "./payments.js";
+import { TODAY, shift } from "./sql.js";
 
 export const smsProvider = () => (process.env.SMS_PROVIDER || "console").toLowerCase();
 export const isRealSms = () => smsProvider() !== "console";
@@ -53,13 +54,13 @@ export const SMS_LIMITS = {
 };
 
 // Returns null if allowed, else { error, retryAfterSeconds }.
-export function smsBlocked(db, phone, ip) {
-  const last = db.prepare("SELECT CAST(strftime('%s','now') - strftime('%s', created_at) AS INTEGER) AS age FROM sms_log WHERE phone = ? ORDER BY id DESC LIMIT 1").get(phone);
+export async function smsBlocked(db, phone, ip) {
+  const last = await db.get(`SELECT FLOOR(EXTRACT(EPOCH FROM ((now() at time zone 'utc') - created_at::timestamp)))::int AS age FROM sms_log WHERE phone = ? ORDER BY id DESC LIMIT 1`, phone);
   if (last && last.age < SMS_LIMITS.cooldownSeconds) return { error: "Please wait a minute before asking for another code", retryAfterSeconds: SMS_LIMITS.cooldownSeconds - last.age };
-  const count = (where, arg, minutes) => db.prepare(`SELECT COUNT(*) AS n FROM sms_log WHERE ${where} AND created_at >= datetime('now', ?)`).get(arg, `-${minutes} minutes`).n;
-  if (count("phone = ?", phone, SMS_LIMITS.perPhone.minutes) >= SMS_LIMITS.perPhone.max) return { error: "Too many codes requested for this number. Try again later.", retryAfterSeconds: SMS_LIMITS.perPhone.minutes * 60 };
-  if (ip && count("ip = ?", ip, SMS_LIMITS.perIp.minutes) >= SMS_LIMITS.perIp.max) return { error: "Too many requests from this network. Try again later.", retryAfterSeconds: SMS_LIMITS.perIp.minutes * 60 };
-  const today = db.prepare("SELECT COUNT(*) AS n FROM sms_log WHERE created_at >= date('now')").get().n;
+  const count = async (where, arg, minutes) => (await db.get(`SELECT COUNT(*) AS n FROM sms_log WHERE ${where} AND created_at >= ${shift()}`, arg, `-${minutes} minutes`)).n;
+  if (await count("phone = ?", phone, SMS_LIMITS.perPhone.minutes) >= SMS_LIMITS.perPhone.max) return { error: "Too many codes requested for this number. Try again later.", retryAfterSeconds: SMS_LIMITS.perPhone.minutes * 60 };
+  if (ip && await count("ip = ?", ip, SMS_LIMITS.perIp.minutes) >= SMS_LIMITS.perIp.max) return { error: "Too many requests from this network. Try again later.", retryAfterSeconds: SMS_LIMITS.perIp.minutes * 60 };
+  const today = (await db.get(`SELECT COUNT(*) AS n FROM sms_log WHERE created_at >= ${TODAY}`)).n;
   if (today >= SMS_LIMITS.perDay()) return { error: "SMS limit reached for today. Please try again tomorrow.", retryAfterSeconds: 3600 };
   return null;
 }

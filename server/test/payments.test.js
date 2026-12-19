@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openDb } from "../db.js";
+import { ago } from "../sql.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 import { payOrder } from "./pay.js";
@@ -19,13 +20,13 @@ const token = async (phone) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode })).body.token;
 };
 before(async () => {
-  db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   t = { rahim: await token("01711000001"), salma: await token("01711000002"), buyer: await token("01811000003") };
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 const newOrder = async (qty = 10) => {
   const l = (await call("GET", "/listings?crop=Tomato")).body.listings[0];
@@ -85,7 +86,7 @@ test("someone else cannot confirm my payment, and a new start replaces the old o
 test("an expired checkout cannot be confirmed", async () => {
   const { order } = await newOrder();
   const s = (await call("POST", "/payments", { order_id: order.id, phone: "01811000003" }, t.buyer)).body;
-  db.prepare("UPDATE payments SET created_at = datetime('now', '-10 minutes') WHERE id = ?").run(s.payment.id);
+  await db.run(`UPDATE payments SET created_at = ${ago("10 minutes")} WHERE id = ?`, s.payment.id);
   const r = await call("POST", `/payments/${s.payment.id}/confirm`, { otp: s.demo.otp, pin: s.demo.pin }, t.buyer);
   assert.equal(r.status, 409);
   assert.match(r.body.error, /expired/);

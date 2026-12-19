@@ -18,8 +18,8 @@ const token = async (phone, extra) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode, ...extra })).body.token;
 };
 before(async () => {
-  db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   [farmer, other, expert, buyer] = await Promise.all(["01711000001", "01711000002", "01511000007", "01811000003"].map((p) => token(p)));
@@ -34,7 +34,7 @@ test("only verified experts are listed or can be asked", async () => {
   const list = (await call("GET", "/experts", undefined, farmer)).body.experts;
   assert.deepEqual(list.map((e) => e.name), ["Tanzila Rahman"]);
   await call("GET", "/experts/me", undefined, newExpert); // creates the unverified profile
-  const id = db.prepare("SELECT id FROM users WHERE phone = '01999000555'").get().id;
+  const id = (await db.get("SELECT id FROM users WHERE phone = '01999000555'")).id;
   assert.equal((await ask({ expert_id: id })).status, 404);
   assert.equal((await call("GET", "/experts", undefined, buyer)).status, 403);
 });

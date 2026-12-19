@@ -7,8 +7,8 @@ import { normalizePhone, signToken, verifyToken } from "../auth.js";
 
 let server, base;
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  const db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
 });

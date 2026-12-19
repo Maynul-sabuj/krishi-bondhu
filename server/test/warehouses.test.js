@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openDb } from "../db.js";
+import { agoDay } from "../sql.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
@@ -18,8 +19,8 @@ const token = async (phone) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode })).body.token;
 };
 before(async () => {
-  db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   [farmer, other, buyer] = await Promise.all(["01711000001", "01711000002", "01811000003"].map(token));
@@ -57,7 +58,7 @@ test("cancelling frees space; ended bookings free space too; others cannot cance
   assert.equal(await free(3), 10);
   assert.equal((await call("POST", `/warehouses/bookings/${mine.id}/cancel`, undefined, farmer)).status, 409);
   const theirs = (await call("GET", "/warehouses/bookings", undefined, other)).body.bookings[0];
-  db.prepare("UPDATE warehouse_bookings SET end_date = date('now', '-1 day') WHERE id = ?").run(theirs.id);
+  await db.run(`UPDATE warehouse_bookings SET end_date = ${agoDay("1 day")} WHERE id = ?`, theirs.id);
   assert.equal(await free(3), 10 + theirs.tons);
   const ended = (await call("GET", "/warehouses/bookings", undefined, other)).body.bookings[0];
   assert.equal(ended.state, "ended");

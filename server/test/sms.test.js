@@ -1,6 +1,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { openDb } from "../db.js";
+import { ago } from "../sql.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
@@ -20,18 +21,18 @@ const post = async (path, body) => {
 };
 const ask = (phone = "01711000001") => post("/auth/request-otp", { phone });
 
-before(() => {
-  db = openDb(":memory:");
-  seed(db);
+before(async () => {
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
 });
 after(() => { server.close(); globalThis.fetch = realFetch; });
-beforeEach(() => {
+beforeEach(async () => {
   sent = []; reply = OK;
   process.env.SMS_PROVIDER = "bulksmsbd"; process.env.BULKSMSBD_API_KEY = "k"; process.env.BULKSMSBD_SENDER_ID = "KrishiBondhu";
   delete process.env.SMS_DAILY_LIMIT;
-  db.exec("DELETE FROM sms_log");
+  await db.exec("DELETE FROM sms_log");
 });
 after(() => { for (const k of ["SMS_PROVIDER", "BULKSMSBD_API_KEY", "BULKSMSBD_SENDER_ID", "SMS_DAILY_LIMIT", "SHOW_DEV_CODES"]) delete process.env[k]; });
 
@@ -75,7 +76,7 @@ test("one code per minute per number", async () => {
 test("at most 3 codes per number in 10 minutes", async () => {
   for (let i = 0; i < 3; i++) {
     assert.equal((await ask()).status, 200);
-    db.prepare("UPDATE sms_log SET created_at = datetime('now', '-2 minutes')").run(); // past the cooldown
+    await db.run(`UPDATE sms_log SET created_at = ${ago("2 minutes")}`); // past the cooldown
   }
   const r = await ask();
   assert.equal(r.status, 429);
@@ -93,8 +94,8 @@ test("a daily cap protects the SMS budget", async () => {
 
 test("a per-network cap stops one source from spraying numbers", async () => {
   await ask("01711000008");
-  const { ip } = db.prepare("SELECT ip FROM sms_log LIMIT 1").get(); // whatever address the test client has
-  for (let i = 0; i < 9; i++) db.prepare("INSERT INTO sms_log (phone, ip, ok) VALUES (?, ?, 1)").run(`0171100010${i}`, ip);
+  const { ip } = await db.get("SELECT ip FROM sms_log LIMIT 1"); // whatever address the test client has
+  for (let i = 0; i < 9; i++) await db.run("INSERT INTO sms_log (phone, ip, ok) VALUES (?, ?, 1)", `0171100010${i}`, ip);
   const r = await ask("01711000009");
   assert.equal(r.status, 429);
   assert.match(r.body.error, /network/);
@@ -107,7 +108,7 @@ test("console mode: no real SMS, code on screen in dev, hidden in production unl
   const was = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
-    db.exec("DELETE FROM sms_log");
+    await db.exec("DELETE FROM sms_log");
     assert.equal((await ask()).body.devCode, undefined);
     process.env.SHOW_DEV_CODES = "1";
     assert.ok((await ask()).body.devCode);

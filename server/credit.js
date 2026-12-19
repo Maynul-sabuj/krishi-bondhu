@@ -1,3 +1,4 @@
+import { shift } from "./sql.js";
 // Explainable credit score (300 to 900) built only from data the platform holds.
 // This is a rule-based scorecard, not a trained model: there is no repayment data to learn from yet.
 const WINDOW_DAYS = 180;
@@ -7,30 +8,28 @@ export const MIN_SALES_FOR_LOAN = 3;
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
 
-export function creditScore(db, farmer) {
+export async function creditScore(db, farmer) {
   const since = `-${WINDOW_DAYS} days`;
-  const sales = db
-    .prepare(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(o.amount), 0) AS total
-       FROM orders o JOIN listings l ON l.id = o.listing_id
-       WHERE l.farmer_id = ? AND o.status = 'released' AND o.created_at >= datetime('now', ?)`
-    )
-    .get(farmer.id, since);
-  const cancelled = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM orders o JOIN listings l ON l.id = o.listing_id
-       WHERE l.farmer_id = ? AND o.status = 'cancelled' AND o.cancelled_by = l.farmer_id AND o.created_at >= datetime('now', ?)`
-    )
-    .get(farmer.id, since).n;
-  const activeMonths = db
-    .prepare(
-      `SELECT COUNT(DISTINCT strftime('%Y-%m', o.created_at)) AS n
-       FROM orders o JOIN listings l ON l.id = o.listing_id
-       WHERE l.farmer_id = ? AND o.status = 'released'
-         AND o.created_at >= datetime('now', 'start of month', '-5 months')`
-    )
-    .get(farmer.id).n;
-  const months = db.prepare("SELECT (julianday('now') - julianday(?)) / 30.4 AS m").get(farmer.created_at).m;
+  const sales = await db.get(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(o.amount), 0) AS total
+     FROM orders o JOIN listings l ON l.id = o.listing_id
+     WHERE l.farmer_id = ? AND o.status = 'released' AND o.created_at >= ${shift()}`,
+    farmer.id, since
+  );
+  const cancelled = (await db.get(
+    `SELECT COUNT(*) AS n FROM orders o JOIN listings l ON l.id = o.listing_id
+     WHERE l.farmer_id = ? AND o.status = 'cancelled' AND o.cancelled_by = l.farmer_id AND o.created_at >= ${shift()}`,
+    farmer.id, since
+  )).n;
+  const activeMonths = (await db.get(
+    `SELECT COUNT(DISTINCT substr(o.created_at, 1, 7)) AS n
+     FROM orders o JOIN listings l ON l.id = o.listing_id
+     WHERE l.farmer_id = ? AND o.status = 'released'
+       AND o.created_at >= to_char(date_trunc('month', now() at time zone 'utc') - interval '5 months', 'YYYY-MM-DD HH24:MI:SS')`,
+    farmer.id
+  )).n;
+  // Timestamps are UTC text "YYYY-MM-DD HH:MM:SS".
+  const months = (Date.now() - Date.parse(`${farmer.created_at.replace(" ", "T")}Z`)) / 86400000 / 30.4;
 
   const closed = sales.n + cancelled;
   const factors = [

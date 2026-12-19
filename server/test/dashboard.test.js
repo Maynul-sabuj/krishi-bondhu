@@ -4,7 +4,7 @@ import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
-let server, base, t;
+let db, server, base, t;
 const call = async (method, path, body, token) => {
   const res = await fetch(base + path, {
     method,
@@ -18,13 +18,13 @@ const token = async (phone) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode })).body.token;
 };
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   t = { rahim: await token("01711000001"), salma: await token("01711000002"), buyer: await token("01811000003") };
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 test("dashboard is for farmers and shows only their own numbers", async () => {
   assert.equal((await call("GET", "/dashboard")).status, 401);

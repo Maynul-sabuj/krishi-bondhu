@@ -4,14 +4,14 @@ import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
-let server, base;
-before(() => {
-  const db = openDb(":memory:");
-  seed(db);
+let db, server, base;
+before(async () => {
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 test("public stats match the seeded data and expose no personal fields", async () => {
   const res = await fetch(base + "/stats"); // no sign-in needed

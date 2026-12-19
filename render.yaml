@@ -1,6 +1,5 @@
 # Render blueprint for the API. Dashboard: New > Blueprint > pick this repo.
-# The free plan sleeps when idle (first request takes ~30 s) and its disk is wiped on every restart,
-# so demo data is re-seeded each time. Move to a paid plan with a disk before real use.
+# The free plan sleeps when idle (first request takes ~30 s). Data lives in Supabase (DATABASE_URL), not on Render's disk.
 services:
   - type: web
     name: krishi-bondhu-api
@@ -14,6 +13,9 @@ services:
         value: 22
       - key: NODE_ENV
         value: production
+      # Supabase > Connect > Transaction pooler connection string (kept out of git).
+      - key: DATABASE_URL
+        sync: false
       - key: AUTH_SECRET
         generateValue: true
       - key: TRUST_PROXY

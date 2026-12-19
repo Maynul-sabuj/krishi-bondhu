@@ -1,6 +1,7 @@
 // Crop doctor: POST a plant photo, get a diagnosis from the AI model. Farmers only, limited per day to control cost.
 import express, { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { ago } from "../sql.js";
 import { MAX_IMAGE_BYTES, ask, askLimit, dailyLimit, diagnose, doctorConfigured, doctorModel, sniffImage } from "../doctor.js";
 
 // Tests replace this to avoid real network calls.
@@ -11,17 +12,25 @@ export default function doctorRoutes(db) {
   r.use(requireAuth(db, "farmer"));
   r.use(express.json({ limit: "8mb" }));
 
-  const usedToday = db.prepare("SELECT COUNT(*) AS n FROM doctor_scans WHERE user_id = ? AND kind = 'scan' AND created_at >= datetime('now', '-1 day')");
-  const askedToday = db.prepare("SELECT COUNT(*) AS n FROM doctor_scans WHERE user_id = ? AND kind = 'chat' AND created_at >= datetime('now', '-1 day')");
-
-  // Tells the app whether the AI is available, so it can fall back to sample answers without uploading a photo.
-  r.get("/status", (req, res) => {
-    const used = usedToday.get(req.user.id).n;
-    res.json({ configured: doctorConfigured(), limit: dailyLimit(), remaining: Math.max(0, dailyLimit() - used), ask_remaining: Math.max(0, askLimit() - askedToday.get(req.user.id).n) });
+  const countToday = (d, id, kind) => d.get(`SELECT COUNT(*) AS n FROM doctor_scans WHERE user_id = ? AND kind = ? AND created_at >= ${ago("1 day")}`, id, kind);
+  const usedToday = { get: (id) => countToday(db, id, "scan") };
+  const askedToday = { get: (id) => countToday(db, id, "chat") };
+  // Check the daily limit and record the attempt in one step, so quick double requests cannot slip past it.
+  // Returns the new row id, or null when the limit is reached.
+  const reserve = (userId, kind, limit) => db.tx(async (t) => {
+    await t.get("SELECT pg_advisory_xact_lock(?)", userId);
+    if ((await countToday(t, userId, kind)).n >= limit) return null;
+    return (await t.get("INSERT INTO doctor_scans (user_id, kind, ok) VALUES (?, ?, 0) RETURNING id", userId, kind)).id;
   });
 
-  r.get("/history", (req, res) => {
-    res.json(db.prepare("SELECT id, crop, disease, confidence, created_at FROM doctor_scans WHERE user_id = ? AND kind = 'scan' AND ok = 1 ORDER BY id DESC LIMIT 20").all(req.user.id));
+  // Tells the app whether the AI is available, so it can fall back to sample answers without uploading a photo.
+  r.get("/status", async (req, res) => {
+    const used = (await usedToday.get(req.user.id)).n;
+    res.json({ configured: doctorConfigured(), limit: dailyLimit(), remaining: Math.max(0, dailyLimit() - used), ask_remaining: Math.max(0, askLimit() - (await askedToday.get(req.user.id)).n) });
+  });
+
+  r.get("/history", async (req, res) => {
+    res.json(await db.all("SELECT id, crop, disease, confidence, created_at FROM doctor_scans WHERE user_id = ? AND kind = 'scan' AND ok = 1 ORDER BY id DESC LIMIT 20", req.user.id));
   });
 
   // Free-text farm question answered by the AI (used when the data assistant has no answer).
@@ -30,11 +39,11 @@ export default function doctorRoutes(db) {
     const { message, history } = req.body ?? {};
     if (typeof message !== "string" || !message.trim() || message.length > 500) return res.status(400).json({ error: "Write a question of up to 500 characters" });
     const past = Array.isArray(history) ? history.slice(-6).filter((h) => h && typeof h.text === "string" && h.text).map((h) => ({ me: h.me === true, text: h.text.slice(0, 500) })) : [];
-    if (askedToday.get(req.user.id).n >= askLimit()) return res.status(429).json({ error: "Daily question limit reached, try again tomorrow", code: "limit" });
-    const row = db.prepare("INSERT INTO doctor_scans (user_id, kind, ok) VALUES (?, 'chat', 0)").run(req.user.id);
+    const rowId = await reserve(req.user.id, "chat", askLimit());
+    if (rowId == null) return res.status(429).json({ error: "Daily question limit reached, try again tomorrow", code: "limit" });
     try {
       const reply = await ask({ message: message.trim(), history: past, district: req.user.district }, hooks.fetchImpl);
-      db.prepare("UPDATE doctor_scans SET ok = 1 WHERE id = ?").run(row.lastInsertRowid);
+      await db.run("UPDATE doctor_scans SET ok = 1 WHERE id = ?", rowId);
       res.json({ reply });
     } catch (e) {
       if (e?.status) return res.status(e.status).json({ error: e.message });
@@ -56,16 +65,14 @@ export default function doctorRoutes(db) {
     if (!mediaType) return res.status(400).json({ error: "Use a JPEG, PNG or WebP photo" });
     if (note != null && (typeof note !== "string" || note.length > 300)) return res.status(400).json({ error: "The note is too long (300 characters at most)" });
 
-    if (usedToday.get(req.user.id).n >= dailyLimit()) {
-      return res.status(429).json({ error: "Daily scan limit reached, try again tomorrow or ask an expert", code: "limit" });
-    }
     // Count the attempt before calling out, so failures and double-clicks cannot run up cost.
-    const scan = db.prepare("INSERT INTO doctor_scans (user_id, kind, ok) VALUES (?, 'scan', 0)").run(req.user.id);
+    const scanId = await reserve(req.user.id, "scan", dailyLimit());
+    if (scanId == null) return res.status(429).json({ error: "Daily scan limit reached, try again tomorrow or ask an expert", code: "limit" });
     try {
       const d = await diagnose({ base64: b64, mediaType, note: note?.trim(), lang }, hooks.fetchImpl);
       if (d.is_plant && d.clear_enough) {
-        db.prepare("UPDATE doctor_scans SET ok = 1, crop = ?, disease = ?, confidence = ? WHERE id = ?")
-          .run(d.crop.en || null, d.healthy ? "Healthy" : d.disease.en || null, d.confidence, scan.lastInsertRowid);
+        await db.run("UPDATE doctor_scans SET ok = 1, crop = ?, disease = ?, confidence = ? WHERE id = ?",
+          d.crop.en || null, d.healthy ? "Healthy" : d.disease.en || null, d.confidence, scanId);
       }
       res.json({ diagnosis: d, model: doctorModel() });
     } catch (e) {

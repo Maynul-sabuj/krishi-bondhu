@@ -4,14 +4,14 @@ import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
-let server, base;
+let db, server, base;
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 const call = async (method, path, body, token) => {
   const res = await fetch(base + path, {

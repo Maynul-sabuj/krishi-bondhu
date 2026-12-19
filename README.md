@@ -8,7 +8,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 2. **Krishi credit (কৃষি ক্রেডিট).** An explainable credit score built from platform sales history (mobile-money, yield and weather data are planned) unlocks collateral-free micro-loans from lenders.
 3. **Crop doctor (ফসল ডাক্তার).** A photo of a sick plant gives a disease diagnosis, a Bangla treatment plan with correct dosage, and a link to local DAE experts, cutting chemical overuse.
 
-> **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
+> **Current status (build window, Dec 2026).** The app has a working backend (Express + Postgres) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
 > **Not built yet:** the crop doctor AI is built but **untested with a live API key** (without a key the assistant shows pre-written sample diagnoses; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices). Deployment is configured (`render.yaml`, `netlify.toml`) but has not been run on the hosts yet.
 
@@ -50,10 +50,11 @@ npm run build    # static site in dist/
 
 
 ## Backend
-Express 5 + SQLite (Node's built-in `node:sqlite`, Node 22.13 or newer). Code lives in `server/`.
+Express 5 + Postgres, Node 22.13 or newer. Code lives in `server/`. In production the database is **Supabase** (set `DATABASE_URL`). With no `DATABASE_URL` the server uses PGlite, a real Postgres that runs inside Node and keeps its files in `server/data/pglite`, so you need no database server to develop. All tables have row level security switched on with no policies, so Supabase's public (anon) key cannot read them; only this server, which connects as the database owner, can.
 ```bash
 npm run server        # API on http://localhost:3001 (auto-seeds demo data)
-npm run test:server   # API tests
+npm run test:server   # API tests (each file gets its own in-memory PGlite)
+# To run the same tests against a real Postgres: TEST_DATABASE_URL=postgresql://user@localhost:5432/postgres npm run test:server
 ```
 | Endpoint | Purpose |
 |---|---|
@@ -141,10 +142,11 @@ Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, L
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
 - **Netlify (frontend) + Render (API), the full app with a backend:**
-  1. Render: **New > Blueprint**, pick this repo (it reads `render.yaml`). Add `ANTHROPIC_API_KEY` in the service's Environment tab if you want the AI crop doctor. `AUTH_SECRET` is generated for you.
+  0. Supabase: create a project (free), then **Connect** (top of the dashboard) and copy the **Transaction pooler** connection string, which looks like `postgresql://postgres.xxxx:[YOUR-PASSWORD]@aws-0-region.pooler.supabase.com:6543/postgres`. Put your database password in place of `[YOUR-PASSWORD]`. The server creates its tables and demo data by itself on first start.
+  1. Render: **New > Blueprint**, pick this repo (it reads `render.yaml`). Paste the connection string as `DATABASE_URL` when asked. Add `ANTHROPIC_API_KEY` too if you want the AI crop doctor. `AUTH_SECRET` is generated for you.
   2. Copy the API address Render gives you (like `https://krishi-bondhu-api.onrender.com`) and open `/api/health` on it to check it is up.
   3. Netlify: **Add new site > Import from Git**, pick this repo (it reads `netlify.toml`). Under **Site settings > Environment variables** add `VITE_API_URL` = the Render address (no trailing slash), then trigger a redeploy.
-  4. The Render free plan sleeps when idle (the first request takes about 30 s) and wipes its disk on restart, so demo data is re-seeded each time. `render.yaml` runs in demo mode (`SHOW_DEV_CODES=1`, `SIMULATED_PAYMENTS=1`): login codes appear on screen and payments are simulated. Remove both and set `SMS_PROVIDER` for real use.
+  4. The Render free plan sleeps when idle (the first request takes about 30 s), but data now lives in Supabase, so accounts and everything users post are kept. `render.yaml` runs in demo mode (`SHOW_DEV_CODES=1`, `SIMULATED_PAYMENTS=1`): login codes appear on screen and payments are simulated. Remove both and set `SMS_PROVIDER` for real use.
 - **Vercel:** import the repo; build command `npm run build`, output directory `dist`.
 
 ## Tech

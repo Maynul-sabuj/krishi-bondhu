@@ -5,7 +5,7 @@ import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
-let server, base, t;
+let db, server, base, t;
 const call = async (method, path, body, token) => {
   const res = await fetch(base + path, {
     method,
@@ -19,14 +19,14 @@ const token = async (phone) => {
   return (await call("POST", "/auth/verify-otp", { phone, code: body.devCode })).body.token;
 };
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   const phones = { farmer: "01711000001", other: "01711000002", buyer: "01811000003", worker: "01611000005", expert: "01511000007" };
   t = Object.fromEntries(await Promise.all(Object.entries(phones).map(async ([k, p]) => [k, await token(p)])));
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 const rate = (kind, ref_id, stars, who) => call("POST", "/ratings", { kind, ref_id, stars }, t[who]);
 

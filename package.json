@@ -12,13 +12,15 @@
     "server": "node --watch --env-file-if-exists=.env server/index.js",
     "server:start": "node --env-file-if-exists=.env server/index.js",
     "sms:test": "node --env-file-if-exists=.env scripts/sms-test.mjs",
-    "test:server": "node --test server/test/*.test.js"
+    "test:server": "node --test --test-force-exit server/test/*.test.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "lucide-react": "^1.84.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

@@ -5,7 +5,7 @@ import { openDb } from "../db.js";
 import { seed } from "../seed.js";
 import { createApp } from "../app.js";
 
-let server, base, buyer, farmer, other;
+let db, server, base, buyer, farmer, other;
 const call = async (method, path, body, token) => {
   const res = await fetch(base + path, {
     method,
@@ -20,13 +20,13 @@ const token = async (phone) => {
 };
 
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   [buyer, farmer, other] = await Promise.all(["01811000003", "01711000001", "01711000002"].map(token));
 });
-after(() => server.close());
+after(async () => { server.close(); await db.close(); });
 
 const tomato = async () => (await call("GET", "/listings?crop=Tomato")).body.listings[0];
 const act = (id, action, t) => call("POST", `/orders/${id}/${action}`, undefined, t);
@@ -74,4 +74,14 @@ test("an order keeps a dated history of each step and only its two parties can r
   assert.deepEqual(got.events.map((e) => e.status), ["placed", "paid_escrow", "in_transit"]);
   assert.ok(got.events[0].created_at);
   assert.equal((await call("GET", `/orders/${o.id}`, null, other)).status, 404);
+});
+
+test("buyers ordering at the same moment cannot take more than the stock", async () => {
+  // Salma's brinjal listing has 300 kg. Eight simultaneous orders of 100 kg: exactly three may succeed.
+  const listing = (await call("GET", "/listings?crop=Brinjal")).body.listings[0];
+  const results = await Promise.all(Array.from({ length: 8 }, () => call("POST", "/orders", { listing_id: listing.id, qty: 100 }, buyer)));
+  assert.equal(results.filter((r) => r.status === 201).length, 3);
+  assert.equal(results.filter((r) => r.status === 409 || r.status === 404).length, 5);
+  const left = (await db.get("SELECT SUM(qty) AS n FROM orders WHERE listing_id = ? AND status != 'cancelled'", listing.id)).n;
+  assert.equal(left, 300);
 });

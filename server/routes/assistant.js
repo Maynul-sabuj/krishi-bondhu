@@ -6,6 +6,7 @@ import { requireAuth } from "../auth.js";
 import { creditScore, MIN_SALES_FOR_LOAN } from "../credit.js";
 import { AVAILABLE_SQL } from "./orders.js";
 import { getForecast } from "../weather.js";
+import { agoDay } from "../sql.js";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bnNum = (v) => String(v).replace(/\d/g, (d) => BN_DIGITS[d]);
@@ -35,30 +36,30 @@ export default function assistantRoutes(db) {
   const r = Router();
   r.use(requireAuth(db, "farmer"));
 
-  const findCrop = (low) => {
-    const own = db.prepare("SELECT DISTINCT crop_en, crop_bn FROM listings").all().map((c) => ({ en: c.crop_en, bn: c.crop_bn, alias: [c.crop_en.toLowerCase(), c.crop_bn] }));
+  const findCrop = async (low) => {
+    const own = (await db.all("SELECT DISTINCT crop_en, crop_bn FROM listings")).map((c) => ({ en: c.crop_en, bn: c.crop_bn, alias: [c.crop_en.toLowerCase(), c.crop_bn] }));
     return [...MARKET_CROPS, ...own].find((c) => has(low, c.alias));
   };
 
-  const price = (user, low) => {
-    const crop = findCrop(low);
+  const price = async (user, low) => {
+    const crop = await findCrop(low);
     const latest = db.prepare("SELECT price FROM market_prices WHERE crop_en = ? ORDER BY observed_on DESC, id DESC LIMIT 1");
-    const range = db.prepare("SELECT MIN(price) AS lo, MAX(price) AS hi FROM market_prices WHERE crop_en = ? AND observed_on >= date('now', '-30 days')");
+    const range = db.prepare(`SELECT MIN(price) AS lo, MAX(price) AS hi FROM market_prices WHERE crop_en = ? AND observed_on >= ${agoDay("30 days")}`);
     if (!crop) {
-      const rows = MARKET_CROPS.map((c) => ({ c, p: latest.get(c.en) })).filter((x) => x.p);
+      const rows = (await Promise.all(MARKET_CROPS.map(async (c) => ({ c, p: await latest.get(c.en) })))).filter((x) => x.p);
       if (!rows.length) return { bn: "এখনও কোনো বাজারদর নেই।", en: "No market prices yet." };
       return {
         bn: `সর্বশেষ বাজারদর (নমুনা তথ্য, ঢাকা):\n${rows.map((x) => `• ${x.c.bn}: ${taka(x.p.price).bn}/কেজি`).join("\n")}\n\nকোনো ফসলের নাম লিখলে বিস্তারিত বলব।`,
         en: `Latest market prices (sample data, Dhaka):\n${rows.map((x) => `• ${x.c.en}: ${taka(x.p.price).en}/kg`).join("\n")}\n\nName a crop and I'll give details.`,
       };
     }
-    const p = latest.get(crop.en);
-    const rg = range.get(crop.en);
-    const others = db.prepare(
-      `SELECT COUNT(*) AS n, ROUND(AVG(l.price), 1) AS avg FROM listings l
+    const p = await latest.get(crop.en);
+    const rg = await range.get(crop.en);
+    const others = await db.get(
+      `SELECT COUNT(*) AS n, ROUND(AVG(l.price)::numeric, 1) AS avg FROM listings l
        WHERE l.status = 'active' AND l.unit = 'kg' AND LOWER(l.crop_en) = LOWER(?) AND l.farmer_id != ? AND ${AVAILABLE_SQL} > 0`
-    ).get(crop.en, user.id);
-    const mine = db.prepare("SELECT price, unit FROM listings WHERE status = 'active' AND farmer_id = ? AND LOWER(crop_en) = LOWER(?) ORDER BY id DESC LIMIT 1").get(user.id, crop.en);
+    , crop.en, user.id);
+    const mine = await db.get("SELECT price, unit FROM listings WHERE status = 'active' AND farmer_id = ? AND LOWER(crop_en) = LOWER(?) ORDER BY id DESC LIMIT 1", user.id, crop.en);
     const bn = [`**${crop.bn}**`], en = [`**${crop.en}**`];
     if (p) {
       bn.push(`বাজারদর (নমুনা তথ্য): ${taka(p.price).bn}/কেজি। গত ৩০ দিনে ${taka(rg.lo).bn} থেকে ${taka(rg.hi).bn}।`);
@@ -80,11 +81,11 @@ export default function assistantRoutes(db) {
     return { bn: bn.join("\n"), en: en.join("\n") };
   };
 
-  const loan = (user) => {
-    const c = creditScore(db, user);
+  const loan = async (user) => {
+    const c = await creditScore(db, user);
     const sold = c.factors.find((f) => f.key === "order_count").note;
     const weak = [...c.factors].sort((a, b) => (100 - b.value) * b.weight - (100 - a.value) * a.weight)[0];
-    const app = db.prepare("SELECT amount, status FROM loan_applications WHERE farmer_id = ? ORDER BY id DESC LIMIT 1").get(user.id);
+    const app = await db.get("SELECT amount, status FROM loan_applications WHERE farmer_id = ? ORDER BY id DESC LIMIT 1", user.id);
     const bn = [`আপনার ক্রেডিট স্কোর **${num(c.score).bn} (${c.band[0]})**।`], en = [`Your credit score is **${c.score} (${c.band[1]})**.`];
     if (c.maxLoan) {
       bn.push(`আপনি জামানত ছাড়া সর্বোচ্চ **${taka(c.maxLoan).bn}** ঋণের যোগ্য। **কৃষি ক্রেডিট** থেকে আবেদন করুন।`);
@@ -102,12 +103,12 @@ export default function assistantRoutes(db) {
     return { bn: bn.join("\n"), en: en.join("\n") };
   };
 
-  const orders = (user) => {
-    const rows = db.prepare(
+  const orders = async (user) => {
+    const rows = await db.all(
       `SELECT o.id, o.status, o.qty, o.amount, l.crop_bn, l.crop_en, l.unit FROM orders o JOIN listings l ON l.id = o.listing_id
-       WHERE l.farmer_id = ? AND o.status NOT IN ('released','cancelled') ORDER BY o.id DESC`
-    ).all(user.id);
-    const done = db.prepare("SELECT COUNT(*) AS n FROM orders o JOIN listings l ON l.id = o.listing_id WHERE l.farmer_id = ? AND o.status = 'released'").get(user.id).n;
+       WHERE l.farmer_id = ? AND o.status NOT IN ('released','cancelled') ORDER BY o.id DESC`, user.id
+    );
+    const done = (await db.get("SELECT COUNT(*) AS n FROM orders o JOIN listings l ON l.id = o.listing_id WHERE l.farmer_id = ? AND o.status = 'released'", user.id)).n;
     if (!rows.length) return { bn: `এখন কোনো চলমান অর্ডার নেই। সম্পন্ন বিক্রি: ${num(done).bn}টি।`, en: `No open orders right now. Completed sales: ${done}.` };
     const toShip = rows.filter((o) => o.status === "paid_escrow");
     const bn = [`চলমান অর্ডার ${num(rows.length).bn}টি, সম্পন্ন বিক্রি ${num(done).bn}টি।`], en = [`${rows.length} open order${rows.length > 1 ? "s" : ""}, ${done} completed sale${done === 1 ? "" : "s"}.`];
@@ -120,8 +121,8 @@ export default function assistantRoutes(db) {
     return { bn: bn.join("\n"), en: en.join("\n") };
   };
 
-  const stock = (user) => {
-    const rows = db.prepare(`SELECT l.crop_bn, l.crop_en, l.price, l.unit, ${AVAILABLE_SQL} AS remaining FROM listings l WHERE l.farmer_id = ? AND l.status = 'active' ORDER BY l.id DESC`).all(user.id);
+  const stock = async (user) => {
+    const rows = await db.all(`SELECT l.crop_bn, l.crop_en, l.price, l.unit, ${AVAILABLE_SQL} AS remaining FROM listings l WHERE l.farmer_id = ? AND l.status = 'active' ORDER BY l.id DESC`, user.id);
     if (!rows.length) return { bn: "আপনার কোনো সক্রিয় তালিকা নেই। **বাজার** থেকে ফসল তালিকাভুক্ত করুন।", en: "You have no active listings. Add a crop in **Market**." };
     return {
       bn: `আপনার সক্রিয় তালিকা:\n${rows.slice(0, 6).map((x) => `• ${x.crop_bn}: ${num(x.remaining).bn} ${unit(x.unit)[0]} বাকি, ${taka(x.price).bn}/${unit(x.unit)[0]}`).join("\n")}`,

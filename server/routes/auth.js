@@ -15,12 +15,12 @@ export default function authRoutes(db) {
     // Without TRUST_PROXY, a hosted server sees only its proxy's address, so a per-network cap would block everyone.
     const ip = process.env.NODE_ENV === "production" && !process.env.TRUST_PROXY ? null : req.ip ?? null;
     if (real) {
-      const blocked = smsBlocked(db, phone, ip);
+      const blocked = await smsBlocked(db, phone, ip);
       if (blocked) return res.status(429).set("Retry-After", String(blocked.retryAfterSeconds)).json(blocked);
     }
-    const code = issueOtp(db, phone);
+    const code = await issueOtp(db, phone);
     const sent = await sendSms(phone, otpText(code));
-    if (real) db.prepare("INSERT INTO sms_log (phone, ip, ok) VALUES (?, ?, ?)").run(phone, ip, sent.ok ? 1 : 0);
+    if (real) await db.run("INSERT INTO sms_log (phone, ip, ok) VALUES (?, ?, ?)", phone, ip, sent.ok ? 1 : 0);
     if (!sent.ok) {
       console.error(`[sms] failed for ${phone.slice(0, 3)}****${phone.slice(-4)}: ${sent.error}`);
       return res.status(502).json({ error: "We could not send the SMS. Please try again in a moment." });
@@ -31,21 +31,21 @@ export default function authRoutes(db) {
     res.json(out);
   });
 
-  r.post("/verify-otp", (req, res) => {
+  r.post("/verify-otp", async (req, res) => {
     const phone = normalizePhone(req.body?.phone);
-    if (!phone || !checkOtp(db, phone, req.body?.code)) {
+    if (!phone || !(await checkOtp(db, phone, req.body?.code))) {
       return res.status(401).json({ error: "Wrong or expired code" });
     }
-    let user = db.prepare("SELECT * FROM users WHERE phone = ?").get(phone);
+    let user = await db.get("SELECT * FROM users WHERE phone = ?", phone);
     if (!user) {
       const { name, gender, district, role } = req.body ?? {};
       if (!name?.trim() || !SIGNUP_ROLES.includes(role)) {
         return res.status(422).json({ error: "New account: name and role are required", needsSignup: true });
       }
-      const info = db
-        .prepare("INSERT INTO users (phone, name, gender, district, role) VALUES (?, ?, ?, ?, ?)")
-        .run(phone, name.trim(), gender ?? null, district ?? null, role);
-      user = db.prepare("SELECT * FROM users WHERE id = ?").get(info.lastInsertRowid);
+      user = await db.get(
+        "INSERT INTO users (phone, name, gender, district, role) VALUES (?, ?, ?, ?, ?) ON CONFLICT (phone) DO NOTHING RETURNING *",
+        phone, name.trim(), gender ?? null, district ?? null, role
+      ) ?? await db.get("SELECT * FROM users WHERE phone = ?", phone); // a simultaneous signup may have won
     }
     res.json({ token: signToken(user), user });
   });

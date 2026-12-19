@@ -28,8 +28,8 @@ const login = async (phone) => {
   return (await v.json()).token;
 };
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  const db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   t = { rahim: await login("01711000001"), salma: await login("01711000002"), buyer: await login("01811000003") };

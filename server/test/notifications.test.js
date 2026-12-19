@@ -22,8 +22,8 @@ const inbox = async (who) => (await call("GET", "/notifications", undefined, t[w
 const kinds = async (who) => (await inbox(who)).notifications.map((n) => n.kind);
 
 before(async () => {
-  const db = openDb(":memory:");
-  seed(db);
+  const db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   const phones = { farmer: "01711000001", other: "01711000002", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004" };

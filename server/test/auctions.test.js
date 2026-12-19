@@ -19,8 +19,8 @@ const token = async (phone, extra) => {
 };
 
 before(async () => {
-  db = openDb(":memory:");
-  seed(db);
+  db = await openDb(":memory:");
+  await seed(db);
   server = createApp(db).listen(0);
   base = `http://localhost:${server.address().port}/api`;
   farmer = await token("01711000001");
@@ -57,7 +57,7 @@ test("bidding rules, hidden reserve, and the winner gets an order", async () => 
 test("an expired auction below reserve is not sold", async () => {
   const id = await create();
   await bid(id, 21, buyer);
-  db.prepare("UPDATE auctions SET ends_at = ? WHERE id = ?").run(Date.now() - 1, id);
+  await db.run("UPDATE auctions SET ends_at = ? WHERE id = ?", Date.now() - 1, id);
   const a = await find(id, farmer);
   assert.equal(a.status, "unsold");
   assert.equal(a.order_id, null);
