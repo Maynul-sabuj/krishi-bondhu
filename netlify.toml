@@ -1,0 +1,8 @@
+# Netlify builds the static app. Set VITE_API_URL (Site settings > Environment variables) to the Render API URL,
+# e.g. https://krishi-bondhu-api.onrender.com, then redeploy. Without it the site runs on sample data.
+[build]
+  command = "npm run fetch-photos || true; npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

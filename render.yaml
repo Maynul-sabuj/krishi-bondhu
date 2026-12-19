@@ -1,0 +1,28 @@
+# Render blueprint for the API. Dashboard: New > Blueprint > pick this repo.
+# The free plan sleeps when idle (first request takes ~30 s) and its disk is wiped on every restart,
+# so demo data is re-seeded each time. Move to a paid plan with a disk before real use.
+services:
+  - type: web
+    name: krishi-bondhu-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run server:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: 1
+      # Demo mode: login codes shown on screen, payments simulated. Remove both for real use.
+      - key: SHOW_DEV_CODES
+        value: 1
+      - key: SIMULATED_PAYMENTS
+        value: 1
+      # Add in the Render dashboard (kept out of git). Optional: without it the crop doctor shows samples.
+      - key: ANTHROPIC_API_KEY
+        sync: false

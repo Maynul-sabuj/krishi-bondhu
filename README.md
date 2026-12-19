@@ -10,7 +10,7 @@ A farmer-first platform for Bangladesh's small farmers, combining three solution
 
 > **Current status (build window, Dec 2026).** The app has a working backend (Express + SQLite) behind login, the market and orders, credit and loans, auctions, labour, expert advice, warehouse bookings, the community and notifications. These run on **demo data** and **simulated payments**.
 >
-> **Not built yet:** the crop doctor AI is built but **untested with a live API key** (without a key the assistant shows pre-written sample diagnoses; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices), and a hosted deployment.
+> **Not built yet:** the crop doctor AI is built but **untested with a live API key** (without a key the assistant shows pre-written sample diagnoses; price, credit, order, listing and weather questions use real data), real bKash payments (checkout is simulated), SMS OTP (built, but untested with a live provider; the code is shown on screen in demo mode), an ML price model (the suggestion is a median of demo prices). Deployment is configured (`render.yaml`, `netlify.toml`) but has not been run on the hosts yet.
 
 ## Language
 A বাংলা / English switch sits in the header of every screen. The choice is remembered in the browser. All text lives in `[Bangla, English]` pairs (see `src/data.js` and `src/i18n.jsx`).
@@ -140,7 +140,12 @@ Login, Market (sell, listings, my orders), the Buyer screen, Credit, Auctions, L
 
 ## Deploy
 - **GitHub Pages:** push to `main`, then in repo **Settings → Pages** set Source to "GitHub Actions". The included workflow `.github/workflows/pages.yml` builds and publishes.
-- **Netlify / Vercel:** import the repo; build command `npm run build`, output directory `dist`.
+- **Netlify (frontend) + Render (API), the full app with a backend:**
+  1. Render: **New > Blueprint**, pick this repo (it reads `render.yaml`). Add `ANTHROPIC_API_KEY` in the service's Environment tab if you want the AI crop doctor. `AUTH_SECRET` is generated for you.
+  2. Copy the API address Render gives you (like `https://krishi-bondhu-api.onrender.com`) and open `/api/health` on it to check it is up.
+  3. Netlify: **Add new site > Import from Git**, pick this repo (it reads `netlify.toml`). Under **Site settings > Environment variables** add `VITE_API_URL` = the Render address (no trailing slash), then trigger a redeploy.
+  4. The Render free plan sleeps when idle (the first request takes about 30 s) and wipes its disk on restart, so demo data is re-seeded each time. `render.yaml` runs in demo mode (`SHOW_DEV_CODES=1`, `SIMULATED_PAYMENTS=1`): login codes appear on screen and payments are simulated. Remove both and set `SMS_PROVIDER` for real use.
+- **Vercel:** import the repo; build command `npm run build`, output directory `dist`.
 
 ## Tech
 React 19, Vite, Tailwind CSS v4, React Router (hash routing), lucide-react icons, Hind Siliguri font (Google Fonts).
