@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
-import { suggestPrice } from "../pricing.js";
+import { recordPrice, suggestPrice } from "../pricing.js";
 import { AVAILABLE_SQL } from "./orders.js";
 
 export default function listingRoutes(db) {
@@ -36,6 +36,7 @@ export default function listingRoutes(db) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       req.user.id, crop_bn, crop_en, grade, qty, unit, price, req.user.district, harvest_date ?? null
     );
+    await recordPrice(db, { crop_en, userId: req.user.id, price });
     res.status(201).json({ listing });
   });
 

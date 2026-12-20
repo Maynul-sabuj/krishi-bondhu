@@ -4,6 +4,7 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { notify } from "../notify.js";
 import { addMoney } from "../payments.js";
+import { recordPrice } from "../pricing.js";
 
 // action -> who may do it, from which statuses, to which status
 const ACTIONS = {
@@ -88,7 +89,10 @@ export default function orderRoutes(db) {
       await t.run("UPDATE orders SET status = ?, cancelled_by = ? WHERE id = ?", rule.to, action === "cancel" ? req.user.id : null, order.id);
       await logEvent(t, order.id, rule.to);
       // Escrow ends: pay the farmer when the buyer confirms; give the buyer's money back on a cancel after payment.
-      if (action === "confirm") await addMoney(t, { orderId: order.id, kind: "payout", userId: order.farmer_id, amount: order.amount });
+      if (action === "confirm") {
+        await addMoney(t, { orderId: order.id, kind: "payout", userId: order.farmer_id, amount: order.amount });
+        await recordPrice(t, { crop_en: order.crop_en, userId: order.farmer_id, price: order.amount / order.qty }); // a finished sale is the best price signal
+      }
       if (action === "cancel" && order.status === "paid_escrow") await addMoney(t, { orderId: order.id, kind: "refund", userId: order.buyer_id, amount: order.amount });
       await notify(t, req.user.id === order.buyer_id ? order.farmer_id : order.buyer_id, "order_update", { id: order.id, status: rule.to });
       if (action === "cancel") {

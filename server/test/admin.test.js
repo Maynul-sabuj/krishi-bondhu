@@ -61,3 +61,21 @@ test("bad input is rejected", async () => {
   assert.equal((await call("POST", "/admin/experts/9999/verify", { verified: true }, t.admin)).status, 404);
   assert.equal((await call("POST", "/admin/experts/1/verify", { verified: true }, t.admin)).status, 404); // a farmer, not an expert
 });
+
+test("admin lists real warehouses, farmers see them, and one with bookings cannot be removed", async () => {
+  const bad = await call("POST", "/admin/warehouses", { name: "X", place: "Y", owner: "Z", type: "hot", cap: 10, per_ton_month: 100 }, t.admin);
+  assert.equal(bad.status, 400);
+  assert.equal((await call("POST", "/admin/warehouses", { name: "X", place: "Y", owner: "Z", type: "dry", cap: 10, per_ton_month: 100 }, t.farmer)).status, 403);
+  const made = await call("POST", "/admin/warehouses", { name: "Jashore Cold Store", place: "Jashore", owner: "Rahman Traders", type: "cold", cap: 50, per_ton_month: 900, feats: ["Cold room", " "] }, t.admin);
+  assert.equal(made.status, 201);
+  assert.deepEqual(made.body.warehouse.feats, ["Cold room"]);
+  const id = made.body.warehouse.id;
+  const seen = (await call("GET", "/warehouses", undefined, t.farmer)).body.warehouses;
+  assert.ok(seen.some((w) => w.id === id && w.name_en === "Jashore Cold Store" && w.free === 50));
+  const booked = await call("POST", "/warehouses/bookings", { warehouse_id: id, tons: 5, months: 2 }, t.farmer);
+  assert.equal(booked.status, 201);
+  assert.equal((await call("DELETE", `/admin/warehouses/${id}`, undefined, t.admin)).status, 409);
+  await call("POST", `/warehouses/bookings/${booked.body.booking.id}/cancel`, undefined, t.farmer);
+  assert.equal((await call("DELETE", `/admin/warehouses/${id}`, undefined, t.admin)).status, 200);
+  assert.equal((await call("DELETE", `/admin/warehouses/${id}`, undefined, t.admin)).status, 404);
+});

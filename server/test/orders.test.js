@@ -85,3 +85,12 @@ test("buyers ordering at the same moment cannot take more than the stock", async
   const left = (await db.get("SELECT SUM(qty) AS n FROM orders WHERE listing_id = ? AND status != 'cancelled'", listing.id)).n;
   assert.equal(left, 300);
 });
+
+test("a finished sale and a new listing both become price observations", async () => {
+  const n = (await db.get("SELECT COUNT(*) AS n FROM market_prices WHERE user_id IS NOT NULL")).n;
+  assert.ok(n >= 1, "the completed sale in the first test should have been recorded");
+  const made = await call("POST", "/listings", { crop_en: "Okra", crop_bn: "ঢেঁড়স", price: 44, qty: 30 }, farmer);
+  assert.equal(made.status, 201);
+  const row = await db.get("SELECT price FROM market_prices WHERE lower(crop_en) = 'okra'");
+  assert.equal(row.price, 44);
+});

@@ -26,6 +26,11 @@ services:
         value: 1
       - key: SIMULATED_PAYMENTS
         value: 1
+      # Staff accounts (cannot sign up themselves): your own mobile numbers, created on start-up.
+      - key: ADMIN_PHONE
+        sync: false
+      - key: LENDER_PHONE
+        sync: false
       # Add in the Render dashboard (kept out of git). Optional: without it the crop doctor shows samples.
       - key: ANTHROPIC_API_KEY
         sync: false

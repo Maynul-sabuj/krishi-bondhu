@@ -235,8 +235,10 @@ CREATE TABLE IF NOT EXISTS market_prices (
   crop_en TEXT NOT NULL,
   district TEXT,
   price DOUBLE PRECISION NOT NULL,
-  observed_on TEXT NOT NULL
+  observed_on TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id)  -- who produced the observation (a listing or a finished sale); NULL for imported data
 );
+ALTER TABLE market_prices ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id);
 CREATE TABLE IF NOT EXISTS loan_applications (
   id SERIAL PRIMARY KEY,
   farmer_id INTEGER NOT NULL REFERENCES users(id),

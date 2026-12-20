@@ -1,7 +1,8 @@
-// Admin tools. For now: decide which self-registered experts farmers can see.
+// Admin tools: decide which self-registered experts farmers can see, and keep the list of real storage warehouses.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { notify } from "../notify.js";
+import { TODAY } from "../sql.js";
 
 export default function adminRoutes(db) {
   const r = Router();
@@ -30,6 +31,45 @@ export default function adminRoutes(db) {
       if (Boolean(cur.verified) !== verified) await notify(t, e.id, verified ? "expert_verified" : "expert_revoked", {});
     });
     res.json({ expert: { ...e, verified } });
+  });
+
+  // Warehouses: the admin lists real storage facilities; farmers book space in them.
+  const WH = `SELECT w.*, COALESCE((SELECT COUNT(*) FROM warehouse_bookings b WHERE b.warehouse_id = w.id AND b.status = 'active' AND b.end_date >= ${TODAY}), 0) AS active_bookings FROM warehouses w`;
+  const parseWh = (w) => ({ ...w, feats: JSON.parse(w.feats) });
+
+  r.get("/warehouses", async (_req, res) => {
+    res.json({ warehouses: (await db.all(`${WH} ORDER BY w.id DESC`)).map(parseWh) });
+  });
+
+  r.post("/warehouses", async (req, res) => {
+    const b = req.body ?? {};
+    const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null);
+    const name = text(b.name, 80), place = text(b.place, 80), owner = text(b.owner, 80);
+    if (!name || !place || !owner) return res.status(400).json({ error: "Name, place and owner are required (80 characters at most each)" });
+    if (!["dry", "cold"].includes(b.type)) return res.status(400).json({ error: "type must be dry or cold" });
+    if (!Number.isFinite(b.cap) || b.cap <= 0 || b.cap > 100000) return res.status(400).json({ error: "Capacity (tons) must be a positive number" });
+    if (!Number.isInteger(b.per_ton_month) || b.per_ton_month <= 0 || b.per_ton_month > 100000) return res.status(400).json({ error: "Rent per ton per month must be a positive whole number" });
+    const feats = Array.isArray(b.feats) ? b.feats.filter((f) => typeof f === "string" && f.trim()).map((f) => f.trim().slice(0, 40)).slice(0, 6) : [];
+    // One text is stored for both languages; the admin writes it in whichever language the place is known by.
+    const row = await db.get(
+      `INSERT INTO warehouses (name_bn, name_en, place_bn, place_en, owner_bn, owner_en, type, cap, per_ton_month, feats)
+       VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id`,
+      name, name, place, place, owner, owner, b.type, b.cap, b.per_ton_month, JSON.stringify(feats)
+    );
+    res.status(201).json({ warehouse: parseWh(await db.get(`${WH} WHERE w.id = ?`, row.id)) });
+  });
+
+  r.delete("/warehouses/:id", async (req, res) => {
+    const out = await db.tx(async (t) => {
+      const w = await t.get(`${WH} WHERE w.id = ? FOR UPDATE OF w`, req.params.id);
+      if (!w) return { status: 404, error: "Warehouse not found" };
+      if (w.active_bookings > 0) return { status: 409, error: "Farmers have active bookings here, so it cannot be removed yet" };
+      await t.run("DELETE FROM warehouse_bookings WHERE warehouse_id = ?", w.id); // only ended or cancelled ones remain
+      await t.run("DELETE FROM warehouses WHERE id = ?", w.id);
+      return { status: 200, ok: true };
+    });
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json({ ok: true });
   });
 
   return r;
