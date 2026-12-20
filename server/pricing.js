@@ -39,3 +39,36 @@ export async function suggestPrice(db, crop_en, grade = "A", days = 14) {
     method: "median-baseline-v1",
   };
 }
+
+// Short-term price forecast from the platform's own daily prices: a straight-line trend (least squares) over the
+// last 30 days, projected `ahead` days. It is a trend estimate, not a promise, so it needs real history first:
+// at least 5 different days and 2 different people, and the move is capped at 15% of today's price.
+export async function forecastPrice(db, crop_en, ahead = 7) {
+  const rows = await db.all(
+    `SELECT observed_on::text AS d, AVG(price) AS p, COUNT(DISTINCT COALESCE(user_id, -id)) AS people FROM market_prices
+     WHERE lower(crop_en) = lower(?) AND observed_on >= ${shiftDay()} GROUP BY observed_on ORDER BY observed_on`,
+    crop_en, "-30 days"
+  );
+  const pts = rows.map((r) => ({ x: Date.UTC(...String(r.d).slice(0, 10).split("-").map((v, i) => (i === 1 ? v - 1 : +v))) / 86400000, y: Number(r.p) }));
+  const people = (await db.get(`SELECT COUNT(DISTINCT COALESCE(user_id, -id)) AS n FROM market_prices WHERE lower(crop_en) = lower(?) AND observed_on >= ${shiftDay()}`, crop_en, "-30 days")).n;
+  if (pts.length < 5 || Number(people) < 2) return { crop_en, enough: false, days_of_data: pts.length, needed_days: 5 };
+  const n = pts.length, mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n;
+  const sxx = pts.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+  const slope = sxx ? pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / sxx : 0;
+  const at = (x) => my + slope * (x - mx);
+  const resid = Math.sqrt(pts.reduce((s, p) => s + (p.y - at(p.x)) ** 2, 0) / Math.max(1, n - 2));
+  const lastX = pts[n - 1].x;
+  const now = at(lastX);
+  const raw = at(lastX + ahead);
+  const forecast = Math.min(now * 1.15, Math.max(now * 0.85, raw));
+  const change = now > 0 ? ((forecast - now) / now) * 100 : 0;
+  const round = (v) => Math.round(v * 100) / 100;
+  return {
+    crop_en, enough: true, ahead_days: ahead, days_of_data: n,
+    current: round(now), forecast: round(forecast), change_pct: round(change),
+    low: round(Math.max(0, forecast - resid)), high: round(forecast + resid),
+    direction: Math.abs(change) < 2 ? "steady" : change > 0 ? "up" : "down",
+    confidence: n >= 14 && resid < now * 0.08 ? "medium" : "low",
+    method: "linear-trend-v1",
+  };
+}

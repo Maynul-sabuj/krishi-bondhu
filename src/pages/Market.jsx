@@ -38,6 +38,8 @@ function SellForm() {
   const sel = listings.find((l) => l.id === Number(id));
   const live = liveUser("farmer");
   const { data: fair } = useApi(live ? `/listings/price-suggestion?crop=${encodeURIComponent(sel.crop[1])}` : null);
+  const { data: fc } = useApi(live ? `/listings/price-forecast?crop=${encodeURIComponent(sel.crop[1])}` : null);
+  const forecast = live && fc?.crop_en === sel.crop[1] ? fc : null;
   const suggestion = live ? (fair?.crop_en === sel.crop[1] ? [fair.low, fair.high] : null) : sel.ai;
   const [error, setError] = useState(null);
   const publish = async (e) => {
@@ -84,6 +86,20 @@ function SellForm() {
           <Sparkles className="shrink-0 text-leaf-600" size={18} />
           <div><b>{live ? t("ন্যায্য দাম", "Fair price") : t("AI ন্যায্য দাম", "AI fair price")}: {suggestion ? <>{tk(suggestion[0])}–{n(suggestion[1])}</> : t("এই ফসলের যথেষ্ট তথ্য নেই", "not enough data for this crop")}</b><div className="text-slate-600">{live ? t("গত ১৪ দিনের ডেমো বাজারদরের মধ্যমা থেকে হিসাব করা।", "Median of the last 14 days of demo market prices.") : t("আজকের পাইকারি দাম, আশেপাশের চাহিদা ও ৭ দিনের আবহাওয়া দেখে হিসাব করা।", "Based on today's wholesale price, nearby demand and the 7-day weather.")}</div></div>
         </div>
+        {live && fc?.crop_en === sel.crop[1] && (
+          <div className="rounded-xl border border-leaf-100 bg-white p-3 text-sm">
+            <b>{t("আগামী ৭ দিনের দামের পূর্বাভাস", "Price outlook, next 7 days")}</b>
+            {forecast?.enough ? (
+              <>
+                <div className="mt-1 text-lg font-bold text-leaf-700">{forecast.direction === "up" ? "↗ " : forecast.direction === "down" ? "↘ " : "→ "}{tk(forecast.low)}–{n(forecast.high)} <span className="text-sm font-normal text-slate-600">({forecast.change_pct > 0 ? "+" : ""}{n(forecast.change_pct)}%)</span></div>
+                <div className="text-slate-600">{forecast.direction === "up" ? t("দাম বাড়ার প্রবণতা। চাইলে কয়েকদিন অপেক্ষা করতে পারেন।", "Prices are trending up. You could wait a few days.") : forecast.direction === "down" ? t("দাম কমার প্রবণতা। দ্রুত বিক্রি করা ভালো হতে পারে।", "Prices are trending down. Selling sooner may be better.") : t("দাম প্রায় স্থির।", "Prices look steady.")}</div>
+                <div className="mt-1 text-[11px] text-slate-400">{t(`গত ${forecast.days_of_data} দিনের আসল লেনদেন থেকে অনুমান। এটি নিশ্চিত নয়।`, `Estimated from ${forecast.days_of_data} days of real platform prices. Not a guarantee.`)}{forecast.confidence === "low" ? t(" নির্ভরযোগ্যতা: কম।", " Confidence: low.") : ""}</div>
+              </>
+            ) : (
+              <div className="mt-1 text-slate-600">{t(`পূর্বাভাসের জন্য অন্তত ${fc.needed_days} দিনের দামের তথ্য লাগে। এখন আছে ${fc.days_of_data} দিন।`, `A forecast needs at least ${fc.needed_days} days of prices. There are ${fc.days_of_data} so far.`)}</div>
+            )}
+          </div>
+        )}
         <label className="block"><span className="text-sm font-semibold">{t("ফসল তোলার তারিখ", "Harvest date")}</span><input name="harvest_date" type="date" defaultValue={live ? "" : "2026-12-02"} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
         {!live && (
           <>

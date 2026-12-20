@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
-import { recordPrice, suggestPrice } from "../pricing.js";
+import { forecastPrice, recordPrice, suggestPrice } from "../pricing.js";
 import { AVAILABLE_SQL } from "./orders.js";
 
 export default function listingRoutes(db) {
@@ -24,6 +24,12 @@ export default function listingRoutes(db) {
     const s = await suggestPrice(db, String(crop), String(grade));
     if (!s) return res.status(404).json({ error: "Not enough market data for this crop yet" });
     res.json(s);
+  });
+
+  r.get("/price-forecast", async (req, res) => {
+    const { crop } = req.query;
+    if (!crop) return res.status(400).json({ error: "crop is required" });
+    res.json(await forecastPrice(db, String(crop)));
   });
 
   r.post("/", requireAuth(db, "farmer"), async (req, res) => {
