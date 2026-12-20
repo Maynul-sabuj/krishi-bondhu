@@ -4,7 +4,9 @@ import { seed } from "./seed.js";
 import { isRealSms } from "./sms.js";
 
 const db = await openDb();
-if (await seed(db)) console.log("Seeded demo data");
+// Demo accounts, listings and prices are for local development only. A hosted (production) database starts empty and
+// holds only what real users create; set SEED_DEMO=1 to fill a hosted demo.
+if ((process.env.NODE_ENV !== "production" || process.env.SEED_DEMO === "1") && await seed(db)) console.log("Seeded demo data");
 console.log(`Database: ${db.kind === "postgres" ? "Postgres (DATABASE_URL)" : "local PGlite (set DATABASE_URL to use Supabase)"}`);
 if (process.env.NODE_ENV === "production" && db.kind !== "postgres") {
   console.warn("WARNING: production is running on the local PGlite database, which is wiped on most hosts. Set DATABASE_URL to your Supabase connection string.");

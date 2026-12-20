@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run fetch-photos
       - run: npm run build
+        env:
+          # The hosted API (Render + Supabase). Without it the site falls back to sample data.
+          VITE_API_URL: https://krishi-bondhu-api-cipd.onrender.com
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
