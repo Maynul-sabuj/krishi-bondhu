@@ -195,3 +195,28 @@ test("questions have their own daily limit and do not use up photo scans", async
   assert.equal((await call("/doctor/history", t.salma)).body.length, 0); // chats are not scan history
   delete process.env.ASK_DAILY_LIMIT;
 });
+
+test("gemini provider: free-tier key diagnoses a photo and answers questions", async () => {
+  const saveA = process.env.ANTHROPIC_API_KEY, saveG = process.env.GEMINI_API_KEY, saveM = process.env.CROP_DOCTOR_MODEL;
+  delete process.env.ANTHROPIC_API_KEY; delete process.env.CROP_DOCTOR_MODEL; process.env.GEMINI_API_KEY = "g-test";
+  try {
+    const { diagnose, ask, doctorConfigured, doctorModel } = await import("../doctor.js");
+    assert.equal(doctorConfigured(), true);
+    assert.match(doctorModel(), /^gemini/);
+    const seen = [];
+    const fake = (out) => async (url, opts) => { seen.push({ url, opts }); return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: out }] } }] }) }; };
+    const pair = (x) => ({ bn: x, en: x });
+    const d = await diagnose({ base64: "AAAA", mediaType: "image/jpeg", note: "", lang: "en" }, fake("```json\n" + JSON.stringify({ is_plant: true, clear_enough: true, healthy: false, crop: pair("Rice"), disease: pair("Blast"), confidence: 80, severity: "early", steps: [pair("Spray")] }) + "\n```"));
+    assert.equal(d.disease.en, "Blast");
+    assert.match(seen[0].url, /generativelanguage\.googleapis\.com.*:generateContent/);
+    assert.equal(seen[0].opts.headers["x-goog-api-key"], "g-test");
+    assert.ok(!seen[0].url.includes("g-test"));
+    const a = await ask({ message: "hi", history: [], district: "Bogura" }, fake("Hello farmer"));
+    assert.equal(a, "Hello farmer");
+    await assert.rejects(diagnose({ base64: "AAAA", mediaType: "image/jpeg" }, fake("not json")), (e) => e.status === 502);
+  } finally {
+    if (saveA === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saveA;
+    if (saveG === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = saveG;
+    if (saveM === undefined) delete process.env.CROP_DOCTOR_MODEL; else process.env.CROP_DOCTOR_MODEL = saveM;
+  }
+});

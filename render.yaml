@@ -32,5 +32,7 @@ services:
       - key: LENDER_PHONE
         sync: false
       # Add in the Render dashboard (kept out of git). Optional: without it the crop doctor shows samples.
+      - key: GEMINI_API_KEY
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false

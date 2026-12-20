@@ -186,7 +186,10 @@ Then check your keys with one real text: `npm run sms:test -- 01XXXXXXXXX`. **Th
 The photo diagnosis calls the Anthropic Messages API from the server (`server/doctor.js`). Put your key in `.env`, never in the code:
 
 ```
-ANTHROPIC_API_KEY=your-key
+# Free option (Google Gemini, key from aistudio.google.com/apikey):
+GEMINI_API_KEY=your-key
+# Or paid Anthropic (used first when both are set):
+# ANTHROPIC_API_KEY=your-key
 CROP_DOCTOR_MODEL=claude-sonnet-5-5   # optional
 DOCTOR_DAILY_LIMIT=15                 # optional, photo scans per farmer per 24 h
 ASK_DAILY_LIMIT=40                    # optional, typed questions per farmer per 24 h
