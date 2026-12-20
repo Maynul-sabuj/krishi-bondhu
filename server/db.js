@@ -102,7 +102,7 @@ export async function openDb(target = process.env.DATABASE_URL || process.env.DB
   // Supabase exposes the public schema through its Data API. Row level security with no policies means the
   // public (anon) key can read nothing; this server connects as the database owner, which is not affected.
   await db.exec(`DO $$ DECLARE t text; BEGIN
-    FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = current_schema() LOOP
+    FOR t IN SELECT c.relname FROM pg_class c WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r' AND NOT c.relrowsecurity LOOP
       EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     END LOOP; END $$;`);
   // Course content is static, so it is (re)loaded on every start.
@@ -139,6 +139,23 @@ CREATE TABLE IF NOT EXISTS lender_applications (
   note TEXT,
   created_at TEXT NOT NULL DEFAULT (${NOW}),
   decided_at TEXT
+);
+
+-- Photos are stored as base64 text and served by /api/images; one per listing or auction.
+CREATE TABLE IF NOT EXISTS product_images (
+  kind TEXT NOT NULL CHECK (kind IN ('listing','auction')),
+  ref_id INTEGER NOT NULL,
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (${NOW}),
+  PRIMARY KEY (kind, ref_id)
+);
+-- An expert's proof of qualification. Private: only the expert and admins can open it.
+CREATE TABLE IF NOT EXISTS expert_certificates (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (${NOW})
 );
 
 CREATE TABLE IF NOT EXISTS otps (

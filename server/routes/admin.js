@@ -9,7 +9,7 @@ export default function adminRoutes(db) {
   r.use(requireAuth(db, "admin"));
 
   const LIST = `SELECT u.id, u.name, u.phone, u.district, u.created_at, COALESCE(x.field, 'General agronomy') AS field,
-      COALESCE(x.verified, 0) AS verified,
+      COALESCE(x.verified, 0) AS verified, EXISTS (SELECT 1 FROM expert_certificates c WHERE c.user_id = u.id) AS has_certificate,
       (SELECT COUNT(*) FROM consultations WHERE expert_id = u.id AND status = 'answered') AS answered
     FROM users u LEFT JOIN expert_profiles x ON x.user_id = u.id WHERE u.role = 'expert'`;
 

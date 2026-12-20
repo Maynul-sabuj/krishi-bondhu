@@ -48,7 +48,7 @@ export default function Buyer() {
         <PhotoBg name="harvest" sceneClass="h-40 md:h-48" />
         <div className="relative mx-auto max-w-6xl px-5 pb-40 pt-8 md:px-8 md:pb-44">
           <h1 className="text-3xl font-bold drop-shadow md:text-4xl">{t("খামার থেকে সরাসরি কিনুন", "Buy straight from the farm")}</h1>
-          <p className="mt-1 max-w-2xl text-leaf-100">{t("যাচাইকৃত কৃষকের কাছ থেকে তাজা, গ্রেড করা পণ্য। ডেলিভারি পর্যন্ত টাকা এসক্রোতে থাকে।", "Fresh, graded produce from verified farmers. Payment is held in escrow until delivery.")}</p>
+          <p className="mt-1 max-w-2xl text-leaf-100">{t("যাচাইকৃত কৃষকের কাছ থেকে তাজা পণ্য। ডেলিভারি পর্যন্ত টাকা এসক্রোতে থাকে।", "Fresh produce from verified farmers. Payment is held in escrow until delivery.")}</p>
         </div>
       </div>
       <div className="mx-auto max-w-6xl p-5 md:p-8">

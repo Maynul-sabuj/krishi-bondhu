@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 const ROOT = import.meta.env.VITE_API_URL ?? "";
+/** URL of a photo served by the backend, e.g. mediaUrl("listing", 3). */
+export const mediaUrl = (kind, id) => `${ROOT}/api/images/${kind}/${id}`;
 export const apiConfigured = import.meta.env.DEV || Boolean(import.meta.env.VITE_API_URL);
 const KEY = "kb-session";
 

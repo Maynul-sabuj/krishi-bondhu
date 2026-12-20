@@ -1,6 +1,7 @@
 // Auctions backed by the API. Farmers create and end them; buyers bid. Refreshes every few seconds.
 import { useEffect, useState } from "react";
-import { api, useApi, unitLabel } from "../api";
+import { api, mediaUrl, useApi, unitLabel } from "../api";
+import PhotoPicker from "./PhotoPicker";
 import { listings } from "../data";
 import { useLang } from "../i18n";
 import { Field, inputCls } from "./ui";
@@ -53,14 +54,16 @@ function AuctionCard({ a, role, now, run }) {
     run(`/auctions/${a.id}/bids`, { amount: Number(new FormData(e.target).get("amount")) });
   };
   return (
-    <div className="card p-5">
+    <div className="card overflow-hidden">
+      {a.has_image && <img src={mediaUrl("auction", a.id)} alt={t(a.crop_bn, a.crop_en)} loading="lazy" className="h-40 w-full object-cover" />}
+      <div className="p-5">
       <div className="flex items-start justify-between gap-2">
         <b className="text-lg">{t(a.crop_bn, a.crop_en)} · {n(a.qty)} {t(unitLabel(a.unit))}</b>
         <span className={`chip ${live ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-600"}`}>
           {live ? `${t("লাইভ", "Live")} · ${time}` : a.status === "sold" ? t("বিক্রি হয়েছে", "Sold") : a.status === "unsold" ? t("বিক্রি হয়নি", "Not sold") : t("শেষ", "Ended")}
         </span>
       </div>
-      <div className="text-sm text-slate-500">{a.farmer_name} · {t("গ্রেড", "Grade")} {a.grade}</div>
+      <div className="text-sm text-slate-500">{a.farmer_name}</div>
       <div className="mt-3 text-xs text-slate-500">{a.top_bid === null ? t("শুরুর দাম", "Starting price") : t("সর্বোচ্চ বিড", "Top bid")}</div>
       <div className="text-2xl font-bold text-leaf-700">{tk(a.top_bid ?? a.start_price)}<span className="text-sm font-normal text-slate-500">/{t(unitLabel(a.unit))}</span></div>
       <div className="text-xs text-slate-500">
@@ -80,12 +83,14 @@ function AuctionCard({ a, role, now, run }) {
         </form>
       )}
       {live && role === "farmer" && <button onClick={() => run(`/auctions/${a.id}/close`)} className="btn-ghost mt-3 w-full">{t("এখনই শেষ করুন", "End now")}</button>}
+      </div>
     </div>
   );
 }
 
 function NewAuction({ run }) {
   const { t } = useLang();
+  const [photo, setPhoto] = useState(null);
   const submit = async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -95,8 +100,9 @@ function NewAuction({ run }) {
     const ok = await run("/auctions", {
       crop_bn: crop.crop[0], crop_en: crop.crop[1], unit: crop.unit[1],
       qty: num("qty"), start_price: num("start_price"), reserve_price: num("reserve_price"), step: num("step"), hours: num("hours"),
+      ...(photo && { image: photo }),
     });
-    if (ok) form.reset();
+    if (ok) { form.reset(); setPhoto(null); }
   };
   const number = (name, label, value) => (
     <Field label={label}><input name={name} type="number" step="any" min="0.01" required defaultValue={value} className={inputCls} /></Field>
@@ -112,6 +118,7 @@ function NewAuction({ run }) {
         {number("step", t("প্রতি বিডে বৃদ্ধি (৳)", "Minimum increment (৳)"), 1)}
         <Field label={t("মেয়াদ", "Duration")}><select name="hours" className={inputCls}><option value="6">{t("৬ ঘণ্টা", "6 hours")}</option><option value="24">{t("২৪ ঘণ্টা", "24 hours")}</option><option value="72">{t("৩ দিন", "3 days")}</option></select></Field>
       </div>
+      <PhotoPicker value={photo} onChange={setPhoto} />
       <button className="btn-primary w-full">{t("নিলাম চালু করুন", "Start auction")}</button>
     </form>
   );

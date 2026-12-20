@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { forecastPrice, recordPrice, suggestPrice } from "../pricing.js";
 import { AVAILABLE_SQL } from "./orders.js";
+import { HAS_IMAGE, readUpload, saveImage } from "../images.js";
 
 export default function listingRoutes(db) {
   const r = Router();
@@ -9,7 +10,7 @@ export default function listingRoutes(db) {
   r.get("/", async (req, res) => {
     const { crop, district } = req.query;
     const rows = await db.all(
-        `SELECT l.*, u.name AS farmer_name, ${AVAILABLE_SQL} AS available, (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating, (SELECT COUNT(*) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating_count FROM listings l JOIN users u ON u.id = l.farmer_id
+        `SELECT l.*, ${HAS_IMAGE("listing", "l.id")} AS has_image, u.name AS farmer_name, ${AVAILABLE_SQL} AS available, (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating, (SELECT COUNT(*) FROM ratings WHERE ratee_id = l.farmer_id) AS farmer_rating_count FROM listings l JOIN users u ON u.id = l.farmer_id
          WHERE l.status = 'active' AND (?::text IS NULL OR lower(l.crop_en) = lower(?::text))
            AND (?::text IS NULL OR l.district = ?::text)
          ORDER BY l.created_at DESC, l.id DESC`,
@@ -37,11 +38,17 @@ export default function listingRoutes(db) {
     if (!crop_en || !crop_bn) return res.status(400).json({ error: "crop_en and crop_bn are required" });
     if (!["A", "B", "C"].includes(grade)) return res.status(400).json({ error: "grade must be A, B or C" });
     if (!(qty > 0) || !(price > 0)) return res.status(400).json({ error: "qty and price must be positive numbers" });
-    const listing = await db.get(
-      `INSERT INTO listings (farmer_id, crop_bn, crop_en, grade, qty, unit, price, district, harvest_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-      req.user.id, crop_bn, crop_en, grade, qty, unit, price, req.user.district, harvest_date ?? null
-    );
+    const photo = req.body?.image ? readUpload(req.body.image) : null;
+    if (photo?.error) return res.status(400).json({ error: photo.error });
+    const listing = await db.tx(async (t) => {
+      const row = await t.get(
+        `INSERT INTO listings (farmer_id, crop_bn, crop_en, grade, qty, unit, price, district, harvest_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        req.user.id, crop_bn, crop_en, grade, qty, unit, price, req.user.district, harvest_date ?? null
+      );
+      if (photo) await saveImage(t, "listing", row.id, photo);
+      return { ...row, has_image: Boolean(photo) };
+    });
     await recordPrice(db, { crop_en, userId: req.user.id, price });
     res.status(201).json({ listing });
   });

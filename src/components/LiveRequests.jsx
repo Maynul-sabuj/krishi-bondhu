@@ -54,7 +54,7 @@ export default function LiveRequests() {
             <div className="mt-4 space-y-3">
               <label className="block text-sm font-semibold">{t("আপনার তালিকা", "Your listing")}
                 <select className={`${inputCls} mt-1 font-normal`} value={pick} onChange={(e) => { setPick(e.target.value); const l = choices.find((c) => String(c.id) === e.target.value); setQty(Math.min(open.qty, l.available)); }}>
-                  {choices.map((l) => <option key={l.id} value={l.id}>{l.crop_en} · {t("গ্রেড", "Grade")} {l.grade} · {n(l.available)} {t("কেজি বাকি", "kg left")}</option>)}
+                  {choices.map((l) => <option key={l.id} value={l.id}>{l.crop_en} · {n(l.available)} {t("কেজি বাকি", "kg left")}</option>)}
                 </select></label>
               <label className="block text-sm font-semibold">{t("পরিমাণ (কেজি)", "Quantity (kg)")}<input type="number" min="1" max={open.qty} className={`${inputCls} mt-1 font-normal`} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
               {failed && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{failed}</p>}

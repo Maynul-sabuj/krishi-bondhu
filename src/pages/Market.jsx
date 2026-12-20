@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { api, liveUser, useApi, unitLabel } from "../api";
+import { api, liveUser, mediaUrl, useApi, unitLabel } from "../api";
+import PhotoPicker from "../components/PhotoPicker";
 import LiveOrders from "../components/LiveOrders";
 import LiveRequests from "../components/LiveRequests";
 import { AvgRating } from "../components/RateStars";
@@ -42,6 +43,7 @@ function SellForm() {
   const forecast = live && fc?.crop_en === sel.crop[1] ? fc : null;
   const suggestion = live ? (fair?.crop_en === sel.crop[1] ? [fair.low, fair.high] : null) : sel.ai;
   const [error, setError] = useState(null);
+  const [photo, setPhoto] = useState(null);
   const publish = async (e) => {
     e.preventDefault();
     if (!live) return setDone(true);
@@ -52,7 +54,7 @@ function SellForm() {
         method: "POST",
         body: {
           crop_bn: sel.crop[0], crop_en: sel.crop[1], unit: sel.unit[1],
-          qty: Number(form.get("qty")), price: Number(form.get("price")), harvest_date: form.get("harvest_date") || null,
+          qty: Number(form.get("qty")), price: Number(form.get("price")), harvest_date: form.get("harvest_date") || null, ...(photo && { image: photo }),
         },
       });
       setDone(true);
@@ -101,10 +103,11 @@ function SellForm() {
           </div>
         )}
         <label className="block"><span className="text-sm font-semibold">{t("ফসল তোলার তারিখ", "Harvest date")}</span><input name="harvest_date" type="date" defaultValue={live ? "" : "2026-12-02"} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
+        {live && <PhotoPicker value={photo} onChange={setPhoto} />}
         {!live && (
           <>
             <div className="grid place-items-center rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500">
-              <Camera /><span className="mt-1 text-sm">{t("ফসলের ছবি দিন। AI গ্রেড (A/B/C) নির্ধারণ করবে।", "Add a crop photo. AI will assign a grade (A/B/C).")}</span>
+              <Camera /><span className="mt-1 text-sm">{t("ফসলের ছবি দিন।", "Add a crop photo.")}</span>
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" defaultChecked /> {t("কালেকশন পয়েন্টে শেয়ার্ড কোল্ড-ভ্যান ডেলিভারি চাই", "Use shared cold-van delivery from the collection hub")}</label>
           </>
@@ -153,7 +156,7 @@ const ICONS = { Tomato: "🍅", Brinjal: "🍆", Potato: "🥔", "Green chilli":
 const fromApi = (l) => ({
   id: l.id, crop: [l.crop_bn, l.crop_en], grade: l.grade, qty: l.available, unit: unitLabel(l.unit), price: l.price,
   farmer: [l.farmer_name, l.farmer_name], place: [l.district ?? "—", l.district ?? "—"],
-  rating: l.farmer_rating_count ? [l.farmer_rating, l.farmer_rating_count] : null, harvest: l.harvest_date && [l.harvest_date, l.harvest_date], img: ICONS[l.crop_en] ?? "🌱", verified: false,
+  rating: l.farmer_rating_count ? [l.farmer_rating, l.farmer_rating_count] : null, harvest: l.harvest_date && [l.harvest_date, l.harvest_date], img: ICONS[l.crop_en] ?? "🌱", photo: l.has_image ? mediaUrl("listing", l.id) : null, verified: false,
 });
 
 export function ListingGrid({ onBuy, live = Boolean(liveUser("farmer")), version = 0 }) {
@@ -165,9 +168,9 @@ export function ListingGrid({ onBuy, live = Boolean(liveUser("farmer")), version
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((l) => (
         <div key={l.id} className="card overflow-hidden">
-          <div className="grid h-28 place-items-center bg-gradient-to-br from-leaf-100 via-leaf-50 to-paddy-100 text-6xl">{l.img}</div>
+          {l.photo ? <img src={l.photo} alt={t(l.crop)} loading="lazy" className="h-36 w-full object-cover" /> : <div className="grid h-28 place-items-center bg-gradient-to-br from-leaf-100 via-leaf-50 to-paddy-100 text-6xl">{l.img}</div>}
           <div className="p-4">
-            <div className="flex items-center justify-between"><b className="text-lg">{t(l.crop)}</b><span className="chip bg-paddy-100 text-soil-700">{t("গ্রেড", "Grade")} {l.grade}</span></div>
+            <div className="flex items-center justify-between"><b className="text-lg">{t(l.crop)}</b></div>
             <div className="mt-2 flex items-center gap-1 text-sm text-slate-600">{t(l.farmer)}{l.verified && <BadgeCheck size={16} className="text-leaf-600" />}{l.rating && <AvgRating value={l.rating[0]} count={l.rating[1]} />}</div>
             <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} /> {t(l.place)}{l.harvest && <> · {t(l.harvest)}</>}</div>
             <div className="mt-3 flex items-end justify-between">

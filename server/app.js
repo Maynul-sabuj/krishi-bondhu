@@ -21,6 +21,8 @@ import weatherRoutes from "./routes/weather.js";
 import paymentRoutes from "./routes/payments.js";
 import doctorRoutes from "./routes/doctor.js";
 import statsRoutes from "./routes/stats.js";
+import imageRoutes from "./routes/images.js";
+import certificateRoutes from "./routes/certificates.js";
 
 export function createApp(db) {
   const app = express();
@@ -29,8 +31,10 @@ export function createApp(db) {
   app.use(cors());
   // The crop doctor takes base64 photos, so it is mounted first and parses its own (bigger) body after sign-in.
   app.use("/api/doctor", doctorRoutes(db));
+  app.use("/api/certificate", certificateRoutes(db));
   app.use(express.json({ limit: "1mb" }));
   app.get("/api/health", (_req, res) => res.json({ ok: true, service: "krishi-bondhu-api" }));
+  app.use("/api/images", imageRoutes(db));
   app.use("/api/auth", authRoutes(db));
   app.use("/api/listings", listingRoutes(db));
   app.use("/api/credit", creditRoutes(db));

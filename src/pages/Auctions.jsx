@@ -48,7 +48,7 @@ function SampleAuctions() {
               <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-leaf-100 to-paddy-100 text-5xl">{a.img}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2"><b className="text-lg">{t(a.crop)}</b><span className="chip bg-red-50 text-red-600"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> {t("লাইভ", "Live")}</span></div>
-                <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={13} /> {t(a.place)} · {n(a.qty)} {t(a.unit)} · {t("গ্রেড", "Grade")} {a.grade}</div>
+                <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={13} /> {t(a.place)} · {n(a.qty)} {t(a.unit)}</div>
                 <div className="mt-3 flex items-end justify-between">
                   <div><div className="text-xs text-slate-500">{t("সর্বোচ্চ বিড", "Top bid")}</div><div className="text-xl font-bold text-leaf-700">{tk(a.current)}<span className="text-sm font-normal text-slate-500">/{t(a.unit)}</span></div></div>
                   <div className="text-right text-sm"><div className="flex items-center justify-end gap-1 text-slate-500"><Clock size={13} /> <Countdown sec={a.endsIn} /></div><div className="flex items-center justify-end gap-1 text-slate-500"><Users size={13} /> {n(a.bids)} {t("বিড", "bids")}</div></div>
@@ -114,10 +114,9 @@ function SampleAuctionDetail() {
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="card p-6 lg:col-span-3">
           <div className="grid h-56 place-items-center rounded-2xl bg-gradient-to-br from-leaf-100 to-paddy-100 text-8xl">{a.img}</div>
-          <div className="mt-5 grid grid-cols-3 gap-3 text-center">
+          <div className="mt-5 grid grid-cols-2 gap-3 text-center">
             <div className="rounded-xl bg-slate-50 p-3"><div className="text-xs text-slate-500">{t("পরিমাণ", "Quantity")}</div><b>{n(a.qty)} {t(a.unit)}</b></div>
             <div className="rounded-xl bg-slate-50 p-3"><div className="text-xs text-slate-500">{t("শুরুর দাম", "Start price")}</div><b>{tk(a.start)}</b></div>
-            <div className="rounded-xl bg-slate-50 p-3"><div className="text-xs text-slate-500">{t("গ্রেড", "Grade")}</div><b>{a.grade}</b></div>
           </div>
           <h3 className="mt-6 font-bold">{t("বিডের ইতিহাস", "Bid history")}</h3>
           <ul className="mt-2 divide-y">{history.map((h, i) => <li key={i} className="flex justify-between py-2.5 text-sm"><span>{t(h.who)} <span className="text-slate-400">· {t(h.ago)}</span></span><b className={i === 0 ? "text-leaf-700" : ""}>{tk(h.amt)}</b></li>)}</ul>

@@ -1,6 +1,7 @@
 // Open auctions for bulk lots. The winning bid becomes a normal order, so escrow and credit apply to it.
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
+import { readUpload, saveImage } from "../images.js";
 import { notify } from "../notify.js";
 
 const round = (v) => Math.round(v * 100) / 100;
@@ -61,6 +62,7 @@ export default function auctionRoutes(db) {
       ...rest,
       ...(a.farmer_id === user.id && { reserve_price }),
       farmer_name: (await db.get("SELECT name FROM users WHERE id = ?", a.farmer_id)).name,
+      has_image: Boolean(await db.get("SELECT 1 AS x FROM product_images WHERE kind = 'auction' AND ref_id = ?", a.id)),
       top_bid: top,
       next_bid: top === null ? a.start_price : round(top + a.step),
       reserve_met: top !== null && top >= reserve_price,
@@ -91,11 +93,17 @@ export default function auctionRoutes(db) {
     }
     if (reserve_price < start_price) return res.status(400).json({ error: "Reserve price cannot be below the starting price" });
     if (!positive(hours) || hours > 72) return res.status(400).json({ error: "Duration must be up to 72 hours" });
-    const created = await db.get(
-      `INSERT INTO auctions (farmer_id, crop_bn, crop_en, grade, qty, unit, start_price, reserve_price, step, ends_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      req.user.id, crop_bn, crop_en, grade, qty, unit, start_price, reserve_price, step, Date.now() + Math.round(hours * 3600_000)
-    );
+    const photo = req.body?.image ? readUpload(req.body.image) : null;
+    if (photo?.error) return res.status(400).json({ error: photo.error });
+    const created = await db.tx(async (t) => {
+      const row = await t.get(
+        `INSERT INTO auctions (farmer_id, crop_bn, crop_en, grade, qty, unit, start_price, reserve_price, step, ends_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        req.user.id, crop_bn, crop_en, grade, qty, unit, start_price, reserve_price, step, Date.now() + Math.round(hours * 3600_000)
+      );
+      if (photo) await saveImage(t, "auction", row.id, photo);
+      return row;
+    });
     res.status(201).json({ auction: await view(await byId(created.id), req.user) });
   });
 
