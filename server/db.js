@@ -9,6 +9,7 @@
 import pg from "pg";
 import { mkdirSync } from "node:fs";
 import { COURSES } from "./courses.js";
+import { parseVideoList } from "./videos.js";
 import { NOW } from "./sql.js";
 
 // bigint and numeric arrive as strings by default; every number here fits in a double.
@@ -111,6 +112,9 @@ export async function openDb(target = process.env.DATABASE_URL || process.env.DB
       "INSERT INTO courses (id, cat, title_bn, title_en, level_bn, level_en, lessons, mins, by_bn, by_en, emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING",
       c.id, c.cat, c.title_bn, c.title_en, c.level_bn, c.level_en, c.lessons, c.mins, c.by_bn, c.by_en, c.emoji
     );
+    // Starter videos go in only while a course has none, so an admin's own list is never overwritten.
+    const { videos } = parseVideoList(c.videos ?? []);
+    if (videos?.length) await db.run("UPDATE courses SET videos = ?, lessons = ? WHERE id = ? AND videos = '[]'", JSON.stringify(videos), videos.length, c.id);
   }
   return db;
 }

@@ -37,7 +37,7 @@ test("admin attaches videos to a course; farmers see them and the lesson count f
   assert.equal(c.lessons, 3);
   assert.equal(c.videos.length, 3);
   assert.equal(c.videos[0].src, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
-  assert.equal(courses.find((x) => x.id === 2).videos.length, 0); // other courses unchanged
+  assert.equal(courses.find((x) => x.id === 2).videos.length, 4); // other courses keep their starter videos
   const adminList = await (await call("/admin/courses", { user: admin })).json();
   assert.equal(adminList.courses.find((x) => x.id === 1).videos[2].title, "Water");
 });
