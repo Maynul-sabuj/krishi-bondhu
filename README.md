@@ -26,6 +26,9 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
 | `#/app/market` (sell form) | Shows a fair price and a 7-day price outlook, both calculated from the real prices people post and pay on the platform (outlook needs 5+ days of prices from 2+ people) |
+| Photos | Farmers can attach a photo to a listing or an auction (shrunk in the browser, stored in the database as `product_images`, served at `/api/images/:kind/:id`) |
+| Courses | Admin > Courses: attach a YouTube or .mp4 link to each lesson (`PUT /api/admin/courses/:id/videos`); the lesson count follows the list |
+| Expert certificate | An expert attaches a certificate (photo or PDF) at signup or from the dashboard; only that expert and admins can open it (`/api/certificate`) |
 | `#/login` > "Apply here" | A lender (MFI) applies with organisation, licence number and an OTP-checked phone. The admin approves it in Admin > Lenders, which creates the lender account |
 | `#/app/doctor` | Crop doctor and AI assistant in one chat (tap the mic to ask by voice in Bangla or English, Chrome/Edge/Android Chrome): send a leaf photo for a diagnosis and treatment, or ask a question (photo diagnosis uses the AI when `ANTHROPIC_API_KEY` is set, otherwise samples) |
 | `#/app/auctions` | Live crop auctions with countdown, and a form to start an auction |

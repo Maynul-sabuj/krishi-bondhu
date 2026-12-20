@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, Clock, Trash2, Warehouse } from "lucide-react";
-import { api, liveUser, useApi } from "../api";
+import { api, liveUser, openFile, useApi } from "../api";
 import { useLang } from "../i18n";
 import { RoleHeader } from "../components/Layout";
 import { Link } from "react-router-dom";
@@ -43,12 +43,12 @@ function LiveAdmin({ user }) {
     <div className="min-h-screen">
       <RoleHeader chip={[`অ্যাডমিন: ${user.name}`, `Admin: ${user.name}`]} chipCls="bg-slate-100 text-slate-700" />
       <div className="mx-auto max-w-3xl p-5 md:p-8">
-        <div className="mb-5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-          {[["experts", ["বিশেষজ্ঞ", "Experts"]], ["lenders", ["ঋণদাতা", "Lenders"]], ["warehouses", ["গুদাম", "Warehouses"]]].map(([k, l]) => (
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold sm:grid-cols-4">
+          {[["experts", ["বিশেষজ্ঞ", "Experts"]], ["lenders", ["ঋণদাতা", "Lenders"]], ["courses", ["কোর্স", "Courses"]], ["warehouses", ["গুদাম", "Warehouses"]]].map(([k, l]) => (
             <button key={k} onClick={() => setSection(k)} className={`rounded-lg py-2 ${section === k ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
           ))}
         </div>
-        {section === "warehouses" ? <Warehouses /> : section === "lenders" ? <Lenders /> : <>
+        {section === "warehouses" ? <Warehouses /> : section === "lenders" ? <Lenders /> : section === "courses" ? <CourseVideos /> : <>
         <h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t("বিশেষজ্ঞ যাচাই", "Expert verification")}</h1>
         <p className="mt-1 text-sm text-slate-500">{t("যাচাই না হওয়া পর্যন্ত বিশেষজ্ঞ কৃষকদের তালিকায় দেখা যায় না।", "Experts stay hidden from farmers until you verify them.")}</p>
         <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
@@ -65,6 +65,11 @@ function LiveAdmin({ user }) {
                 <div className="font-bold">{e.name}</div>
                 <div className="text-sm text-slate-500">{e.phone} · {e.district}</div>
                 <div className="mt-1 text-sm">{e.field}</div>
+                <div className="mt-1 text-sm">
+                  {e.has_certificate
+                    ? <button onClick={() => openFile(`/certificate/${e.id}/file`).catch((err) => setFailed(err.message))} className="font-semibold text-leaf-700 underline">{t("সার্টিফিকেট দেখুন", "View certificate")}</button>
+                    : <span className="text-red-600">{t("সার্টিফিকেট জমা দেননি", "No certificate uploaded")}</span>}
+                </div>
               </div>
               {e.verified
                 ? <button onClick={() => decide(e.id, false)} className="btn-ghost py-1 text-sm"><BadgeCheck size={15} className="mr-1 inline" />{t("প্রত্যাহার", "Remove")}</button>
@@ -176,6 +181,44 @@ function Lenders() {
         ))}
       </div>
       <p className="mt-3 text-xs text-slate-400">{t("অপেক্ষমাণ", "Pending")}: {n(data?.pending ?? 0)}</p>
+    </>
+  );
+}
+
+// Attach a video to each lesson of a course. One lesson per line: "Title | https://youtu.be/..." (YouTube or a direct .mp4 link).
+function CourseVideos() {
+  const { t } = useLang();
+  const { data, error, reload } = useApi("/admin/courses");
+  const [id, setId] = useState(null);
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState(null);
+  const courses = data?.courses ?? [];
+  useEffect(() => { if (courses.length && id === null) { setId(courses[0].id); setText(courses[0].videos.map((v) => `${v.title} | ${v.kind === "youtube" ? v.src.replace("youtube-nocookie.com/embed/", "youtu.be/") : v.src}`).join("\n")); } }, [courses.length]); // eslint-disable-line
+  const cur = courses.find((c) => c.id === id) ?? courses[0];
+  const pick = (c) => { setId(c.id); setText(c.videos.map((v) => `${v.title} | ${v.kind === "youtube" ? v.src.replace("youtube-nocookie.com/embed/", "youtu.be/") : v.src}`).join("\n")); setMsg(null); };
+  const save = async (e) => {
+    e.preventDefault();
+    setMsg(null);
+    const videos = text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const k = l.lastIndexOf("|"); return { title: k < 0 ? l : l.slice(0, k).trim(), url: k < 0 ? "" : l.slice(k + 1).trim() }; });
+    try {
+      const r = await api(`/admin/courses/${cur.id}/videos`, { method: "PUT", body: { videos } });
+      setMsg({ ok: true, text: t(`সংরক্ষিত। এখন ${r.lessons}টি পাঠ।`, `Saved. The course now has ${r.lessons} lessons.`) });
+      reload();
+    } catch (err) { setMsg({ ok: false, text: err.message }); }
+  };
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t("কোর্সের ভিডিও", "Course videos")}</h1>
+      <p className="mt-1 text-sm text-slate-500">{t("প্রতি লাইনে একটি পাঠ: শিরোনাম | YouTube বা .mp4 লিংক। পাঠের সংখ্যা লাইনের সংখ্যার সমান হবে।", "One lesson per line: Title | YouTube or .mp4 link. The number of lessons follows the number of lines.")}</p>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+      <form onSubmit={save} className="card mt-4 space-y-3 p-5">
+        <select value={cur?.id ?? ""} onChange={(e) => pick(courses.find((c) => c.id === Number(e.target.value)))} className="w-full rounded-xl border border-slate-300 p-2.5" aria-label={t("কোর্স", "Course")}>
+          {courses.map((c) => <option key={c.id} value={c.id}>{c.title_en} ({c.videos.length}/{c.lessons})</option>)}
+        </select>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={"Seed bed preparation | https://youtu.be/XXXXXXXXXXX\nTransplanting | https://www.youtube.com/watch?v=XXXXXXXXXXX"} className="w-full rounded-xl border border-slate-300 p-2.5 font-mono text-sm" />
+        {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl p-3 text-sm ${msg.ok ? "bg-leaf-50 text-leaf-700" : "bg-red-50 text-red-600"}`}>{msg.text}</p>}
+        <button className="btn-primary w-full">{t("সংরক্ষণ করুন", "Save videos")}</button>
+      </form>
     </>
   );
 }

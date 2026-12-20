@@ -16,3 +16,17 @@ export function shrinkPhoto(file, max = 960, quality = 0.72) {
   });
 }
 
+
+// A certificate may be a photo (shrunk to 1600 px so the text stays readable) or a PDF (3 MB at most).
+export async function readCertificate(file) {
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    if (file.size > 3 * 1024 * 1024) throw new Error("big");
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error("unreadable"));
+      r.readAsDataURL(file);
+    });
+  }
+  return shrinkPhoto(file, 1600, 0.8);
+}

@@ -410,8 +410,10 @@ CREATE TABLE IF NOT EXISTS courses (
   lessons INTEGER NOT NULL,
   mins INTEGER NOT NULL,
   by_bn TEXT NOT NULL, by_en TEXT NOT NULL,
-  emoji TEXT NOT NULL
+  emoji TEXT NOT NULL,
+  videos TEXT NOT NULL DEFAULT '[]'  -- JSON list of {title, kind, src}: one video per lesson, set by an admin
 );
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS videos TEXT NOT NULL DEFAULT '[]';
 CREATE TABLE IF NOT EXISTS course_progress (
   user_id INTEGER NOT NULL REFERENCES users(id),
   course_id INTEGER NOT NULL REFERENCES courses(id),

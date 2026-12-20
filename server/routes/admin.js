@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { notify } from "../notify.js";
+import { parseVideoList } from "../videos.js";
 import { NOW, TODAY } from "../sql.js";
 
 export default function adminRoutes(db) {
@@ -55,6 +56,22 @@ export default function adminRoutes(db) {
     });
     if (out.error) return res.status(out.status).json({ error: out.error });
     res.json({ ok: true, status: approve ? "approved" : "rejected" });
+  });
+
+  // Course videos: the admin attaches one video per lesson. The lesson count follows the list.
+  r.get("/courses", async (_req, res) => {
+    const rows = await db.all("SELECT id, title_bn, title_en, lessons, videos FROM courses ORDER BY id");
+    res.json({ courses: rows.map((c) => ({ ...c, videos: JSON.parse(c.videos || "[]") })) });
+  });
+
+  r.put("/courses/:id/videos", async (req, res) => {
+    const parsed = parseVideoList(req.body?.videos);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const c = await db.get("SELECT id, lessons FROM courses WHERE id = ?", Number(req.params.id));
+    if (!c) return res.status(404).json({ error: "Course not found" });
+    const lessons = parsed.videos.length || c.lessons; // an empty list keeps the old lesson count
+    await db.run("UPDATE courses SET videos = ?, lessons = ? WHERE id = ?", JSON.stringify(parsed.videos), lessons, c.id);
+    res.json({ ok: true, lessons, videos: parsed.videos });
   });
 
   // Warehouses: the admin lists real storage facilities; farmers book space in them.

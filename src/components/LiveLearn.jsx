@@ -7,6 +7,21 @@ import { api, useApi } from "../api";
 import { courseCats, lessonList } from "../data2";
 import { useLang } from "../i18n";
 
+function Player({ video, fallback }) {
+  const { t } = useLang();
+  if (video?.kind === "youtube") {
+    return <div className="mt-4 aspect-video overflow-hidden rounded-2xl bg-black"><iframe key={video.src} src={video.src} title={video.title} className="h-full w-full" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
+  }
+  if (video?.kind === "file") {
+    return <div className="mt-4 aspect-video overflow-hidden rounded-2xl bg-black"><video key={video.src} src={video.src} controls preload="metadata" className="h-full w-full" /></div>;
+  }
+  return (
+    <div className="mt-4 grid aspect-video place-items-center rounded-2xl bg-gradient-to-br from-leaf-900 to-leaf-600 text-white">
+      <div className="text-center"><PlayCircle size={56} className="mx-auto" /><div className="mt-2 font-semibold">{fallback}</div><div className="text-xs text-leaf-100">{t("এই পাঠের ভিডিও এখনও যোগ করা হয়নি", "No video has been added to this lesson yet")}</div></div>
+    </div>
+  );
+}
+
 export default function LiveLearn() {
   const { t, n } = useLang();
   const { data, error, reload } = useApi("/courses");
@@ -53,20 +68,18 @@ export default function LiveLearn() {
       {open && (
         <Modal wide onClose={() => setOpenId(null)}>
           <h3 className="pr-8 text-xl font-bold">{open.emoji} {t(open.title_bn, open.title_en)}</h3>
-          <div className="mt-4 grid aspect-video place-items-center rounded-2xl bg-gradient-to-br from-leaf-900 to-leaf-600 text-white">
-            <div className="text-center"><PlayCircle size={56} className="mx-auto" /><div className="mt-2 font-semibold">{t(lessonList[lesson])}</div><div className="text-xs text-leaf-100">{t("ভিডিও এখনও যোগ হয়নি", "Video not added yet")}</div></div>
-          </div>
+          <Player video={open.videos?.[lesson]} fallback={t(lessonList[lesson])} />
           {failed && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-600">{failed}</p>}
           {open.completed
             ? <p className="mt-3 rounded-xl bg-leaf-50 p-3 text-sm font-semibold text-leaf-700"><Award size={16} className="mr-1 inline" />{t("কোর্স সম্পন্ন, সার্টিফিকেট অর্জিত!", "Course complete, certificate earned!")}</p>
             : lesson === open.lessons_done && <button onClick={() => finish(open, lesson)} className="btn-primary mt-3">{t("পাঠ সম্পন্ন করুন", "Mark lesson done")}</button>}
           <ol className="mt-4 divide-y">
-            {lessonList.slice(0, open.lessons).map((l, i) => {
+            {Array.from({ length: open.lessons }, (_, i) => lessonList[i] ?? [`পাঠ ${i + 1}`, `Lesson ${i + 1}`]).map((l, i) => {
               const unlocked = i <= open.lessons_done;
               return (
                 <li key={l[1]}><button disabled={!unlocked} onClick={() => setLesson(i)} className={`flex w-full items-center gap-3 py-2.5 text-left ${lesson === i ? "font-semibold text-leaf-700" : unlocked ? "" : "text-slate-400"}`}>
                   {i < open.lessons_done ? <CheckCircle2 size={18} className="text-leaf-600" /> : unlocked ? <PlayCircle size={18} /> : <Lock size={18} />}
-                  {n(i + 1)}. {t(l)}
+                  {n(i + 1)}. {open.videos?.[i]?.title ?? t(l)}
                 </button></li>
               );
             })}

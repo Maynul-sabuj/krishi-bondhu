@@ -4,6 +4,7 @@ import { api, useApi } from "../api";
 import { useLang } from "../i18n";
 import { RoleHeader } from "./Layout";
 import { Modal } from "./ui";
+import CertificateUpload from "./CertificateUpload";
 
 export default function LiveExpertDesk({ user }) {
   const { t, n } = useLang();
@@ -50,6 +51,7 @@ export default function LiveExpertDesk({ user }) {
             <span className={`chip ${p.verified ? "bg-leaf-100 text-leaf-700" : "bg-paddy-100 text-soil-700"}`}>{p.verified ? t("যাচাইকৃত", "Verified") : t("যাচাই অপেক্ষমাণ: কৃষকরা এখনও আপনাকে দেখতে পাবেন না", "Pending verification: farmers cannot see you yet")}</span>
           </div>
         )}
+        <CertificateUpload userId={user.id} />
         <div className="card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold">{t("কৃষকদের প্রশ্ন", "Farmer questions")}</h2>

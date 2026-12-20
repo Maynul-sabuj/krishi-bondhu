@@ -40,6 +40,21 @@ export async function api(path, { method = "GET", body } = {}) {
   return data;
 }
 
+// Open a private file (e.g. a certificate) in a new tab. It needs the sign-in header, so it is fetched as a blob first.
+export async function openFile(path) {
+  const w = window.open("", "_blank"); // opened now, inside the click, so pop-up blockers allow it
+  try {
+    const token = getSession()?.token;
+    const res = await fetch(`${ROOT}/api${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not open the file");
+    const url = URL.createObjectURL(await res.blob());
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (e) {
+    w?.close();
+    throw e;
+  }
+}
+
 // GET `path` when it is not null. Returns { data, error, reload }.
 export function useApi(path) {
   const [state, setState] = useState({ data: null, error: null });

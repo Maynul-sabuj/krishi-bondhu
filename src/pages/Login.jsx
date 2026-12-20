@@ -7,6 +7,7 @@ import { useLang, LangToggle } from "../i18n";
 import { DISTRICTS } from "../districts";
 import { PhotoBg } from "../components/Photo";
 import LenderApply from "../components/LenderApply";
+import { readCertificate } from "../imageUtil";
 
 const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004", admin: "01999000000" }; // seeded accounts
 const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender", admin: "/admin" };
@@ -35,6 +36,7 @@ export default function Login() {
   const [name, setName] = useState("");
   const [gender, setGender] = useState("male");
   const [district, setDistrict] = useState("Jhenaidah");
+  const [cert, setCert] = useState(null); // { name, data } an expert may attach at signup
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const apiRole = role.k === "labour" ? "worker" : role.k;
@@ -59,6 +61,9 @@ export default function Login() {
         const body = { phone: phoneValue, code, ...(signup && { name, gender, district, role: apiRole }) };
         const res = await api("/auth/verify-otp", { method: "POST", body });
         setSession(res);
+        if (signup && cert && res.user.role === "expert") {
+          try { await api("/certificate/me", { method: "PUT", body: { file: cert.data } }); } catch { /* the expert can upload it again from the dashboard */ }
+        }
         nav(HOME[res.user.role]);
       }
     } catch (err) {
@@ -100,6 +105,17 @@ export default function Login() {
                   <select className={inp} value={district} onChange={(e) => setDistrict(e.target.value)}>{DISTRICTS.map((d) => <option key={d[1]} value={d[1]}>{t(d)}</option>)}</select></label>
               </div>
             </>
+          )}
+          {signup && live && apiRole === "expert" && (
+            <label className="block"><span className="text-sm font-semibold">{t("যোগ্যতার সার্টিফিকেট (ছবি বা PDF)", "Qualification certificate (photo or PDF)")}</span>
+              <input type="file" accept="image/*,application/pdf" data-testid="signup-cert" className={inp} onChange={async (e) => {
+                const f = e.target.files?.[0];
+                setCert(null);
+                if (!f) return;
+                try { setCert({ name: f.name, data: await readCertificate(f) }); setError(null); } catch (err) { setError(err.message === "big" ? t("ফাইল বড় (সর্বোচ্চ ৩ MB)।", "That file is too large (3 MB at most).") : t("ফাইলটি পড়া যায়নি।", "Could not read that file.")); e.target.value = ""; }
+              }} />
+              <span className="text-xs text-slate-500">{cert ? t(`${cert.name} যুক্ত হয়েছে`, `${cert.name} attached`) : t("অ্যাডমিন এটি দেখে আপনাকে যাচাই করবেন। পরে ড্যাশবোর্ড থেকেও দিতে পারবেন।", "An admin checks it before verifying you. You can also add it later from your dashboard.")}</span>
+            </label>
           )}
           <label className="block"><span className="text-sm font-semibold">{t("মোবাইল নম্বর", "Mobile number")}</span><input type="tel" required value={phoneValue} onChange={(e) => { setPhone(e.target.value); setOtp(false); }} placeholder="01XXXXXXXXX" className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>
           {otp && <label className="block"><span className="text-sm font-semibold">{live ? (texted ? t("আপনার ফোনে পাঠানো ৬ সংখ্যার কোড", "The 6-digit code we texted you") : t("OTP কোড (ডেমো: স্বয়ংক্রিয়ভাবে বসানো)", "OTP code (demo: filled in for you)")) : t("OTP কোড (ডেমো: যেকোনো ৪ সংখ্যা)", "OTP code (demo: any 4 digits)")}</span><input {...(live ? { value: code, onChange: (e) => setCode(e.target.value), required: true } : { defaultValue: "1234" })} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" /></label>}

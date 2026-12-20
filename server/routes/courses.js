@@ -11,7 +11,7 @@ export default function courseRoutes(db) {
   const LIST = `SELECT c.*, COALESCE(p.lessons_done, 0) AS lessons_done,
       (SELECT COUNT(*) FROM course_progress WHERE course_id = c.id) AS enrolled
     FROM courses c LEFT JOIN course_progress p ON p.course_id = c.id AND p.user_id = ?`;
-  const shape = (c) => ({ ...c, progress: Math.round((c.lessons_done / c.lessons) * 100), completed: c.lessons_done >= c.lessons });
+  const shape = (c) => ({ ...c, videos: JSON.parse(c.videos || "[]"), progress: Math.min(100, Math.round((c.lessons_done / c.lessons) * 100)), completed: c.lessons_done >= c.lessons });
 
   r.get("/", async (req, res) => {
     const courses = (await db.all(`${LIST} ORDER BY c.id`, req.user.id)).map(shape);
