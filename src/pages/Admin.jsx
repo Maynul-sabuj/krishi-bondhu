@@ -43,12 +43,12 @@ function LiveAdmin({ user }) {
     <div className="min-h-screen">
       <RoleHeader chip={[`অ্যাডমিন: ${user.name}`, `Admin: ${user.name}`]} chipCls="bg-slate-100 text-slate-700" />
       <div className="mx-auto max-w-3xl p-5 md:p-8">
-        <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-          {[["experts", ["বিশেষজ্ঞ", "Experts"]], ["warehouses", ["গুদাম", "Warehouses"]]].map(([k, l]) => (
+        <div className="mb-5 grid grid-cols-3 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+          {[["experts", ["বিশেষজ্ঞ", "Experts"]], ["lenders", ["ঋণদাতা", "Lenders"]], ["warehouses", ["গুদাম", "Warehouses"]]].map(([k, l]) => (
             <button key={k} onClick={() => setSection(k)} className={`rounded-lg py-2 ${section === k ? "bg-white text-leaf-700 shadow-sm" : "text-slate-500"}`}>{t(l)}</button>
           ))}
         </div>
-        {section === "warehouses" ? <Warehouses /> : <>
+        {section === "warehouses" ? <Warehouses /> : section === "lenders" ? <Lenders /> : <>
         <h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t("বিশেষজ্ঞ যাচাই", "Expert verification")}</h1>
         <p className="mt-1 text-sm text-slate-500">{t("যাচাই না হওয়া পর্যন্ত বিশেষজ্ঞ কৃষকদের তালিকায় দেখা যায় না।", "Experts stay hidden from farmers until you verify them.")}</p>
         <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
@@ -133,5 +133,49 @@ function Warehouses() {
         ))}
       </div>
     </div>
+  );
+}
+
+// Microfinance institutions apply on the login page; nobody sees farmers' credit data until an admin approves here.
+function Lenders() {
+  const { t, n } = useLang();
+  const { data, error, reload } = useApi("/admin/lenders");
+  const [failed, setFailed] = useState(null);
+  const [note, setNote] = useState({});
+  const decide = async (id, approve) => {
+    setFailed(null);
+    try { await api(`/admin/lenders/${id}/decide`, { method: "POST", body: { approve, note: note[id] } }); } catch (e) { setFailed(e.message); }
+    reload();
+  };
+  const apps = data?.applications ?? [];
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-leaf-900 md:text-3xl">{t("ঋণদাতার আবেদন", "Lender applications")}</h1>
+      <p className="mt-1 text-sm text-slate-500">{t("অনুমোদন দিলে তারা কৃষকদের ক্রেডিট তথ্য দেখতে পাবে। লাইসেন্স নম্বর যাচাই করে নিন।", "Approved lenders can see farmers' credit data. Check the licence number before you approve.")}</p>
+      {(failed || error) && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{failed || error}</p>}
+      <div className="mt-4 space-y-3">
+        {data && apps.length === 0 && <p className="card p-5 text-slate-500">{t("কোনো আবেদন নেই।", "No applications yet.")}</p>}
+        {apps.map((a) => (
+          <div key={a.id} className="card space-y-2 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="font-bold">{a.org_name}</div>
+                <div className="text-sm text-slate-500">{a.contact_name} · {a.phone} · {a.place}</div>
+                <div className="mt-1 text-sm">{t("লাইসেন্স", "Licence")}: <b>{a.license_no}</b></div>
+              </div>
+              <span className={`chip px-2 py-1 text-xs ${a.status === "pending" ? "bg-amber-100 text-amber-800" : a.status === "approved" ? "bg-leaf-100 text-leaf-700" : "bg-red-100 text-red-700"}`}>{a.status === "pending" ? t("অপেক্ষমাণ", "Pending") : a.status === "approved" ? t("অনুমোদিত", "Approved") : t("বাতিল", "Rejected")}</span>
+            </div>
+            {a.status === "pending" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input value={note[a.id] ?? ""} onChange={(e) => setNote({ ...note, [a.id]: e.target.value })} placeholder={t("নোট (ঐচ্ছিক)", "Note (optional)")} maxLength={300} className="min-w-0 flex-1 rounded-xl border border-slate-300 p-2 text-sm" />
+                <button onClick={() => decide(a.id, true)} className="btn-primary py-1 text-sm">{t("অনুমোদন", "Approve")}</button>
+                <button onClick={() => decide(a.id, false)} className="btn-ghost py-1 text-sm">{t("বাতিল", "Reject")}</button>
+              </div>
+            ) : a.note && <div className="text-sm text-slate-500">{t("নোট", "Note")}: {a.note}</div>}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-slate-400">{t("অপেক্ষমাণ", "Pending")}: {n(data?.pending ?? 0)}</p>
+    </>
   );
 }

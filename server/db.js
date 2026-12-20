@@ -127,6 +127,20 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL DEFAULT (${NOW})
 );
 
+-- Lenders cannot sign up directly: they apply here and an admin approves (which creates the lender account).
+CREATE TABLE IF NOT EXISTS lender_applications (
+  id SERIAL PRIMARY KEY,
+  phone TEXT NOT NULL UNIQUE,
+  org_name TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  license_no TEXT NOT NULL,
+  place TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (${NOW}),
+  decided_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS otps (
   phone TEXT PRIMARY KEY,
   code_hash TEXT NOT NULL,

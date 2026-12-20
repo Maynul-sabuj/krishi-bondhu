@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { notify } from "../notify.js";
-import { TODAY } from "../sql.js";
+import { NOW, TODAY } from "../sql.js";
 
 export default function adminRoutes(db) {
   const r = Router();
@@ -31,6 +31,30 @@ export default function adminRoutes(db) {
       if (Boolean(cur.verified) !== verified) await notify(t, e.id, verified ? "expert_verified" : "expert_revoked", {});
     });
     res.json({ expert: { ...e, verified } });
+  });
+
+  // Lender applications: a lender account is created only when an admin approves.
+  r.get("/lenders", async (_req, res) => {
+    const rows = await db.all("SELECT * FROM lender_applications ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, id DESC");
+    res.json({ applications: rows, pending: rows.filter((a) => a.status === "pending").length });
+  });
+
+  r.post("/lenders/:id/decide", async (req, res) => {
+    const { approve, note } = req.body ?? {};
+    if (typeof approve !== "boolean") return res.status(400).json({ error: "approve must be true or false" });
+    const out = await db.tx(async (t) => {
+      const a = await t.get("SELECT * FROM lender_applications WHERE id = ? FOR UPDATE", req.params.id);
+      if (!a) return { status: 404, error: "Application not found" };
+      if (a.status !== "pending") return { status: 409, error: `Already ${a.status}` };
+      if (approve) {
+        if (await t.get("SELECT 1 AS x FROM users WHERE phone = ?", a.phone)) return { status: 409, error: "This number already has an account" };
+        await t.run("INSERT INTO users (phone, name, district, role) VALUES (?, ?, ?, 'lender')", a.phone, a.org_name, a.place);
+      }
+      await t.run(`UPDATE lender_applications SET status = ?, note = ?, decided_at = ${NOW} WHERE id = ?`, approve ? "approved" : "rejected", typeof note === "string" ? note.trim().slice(0, 300) || null : null, a.id);
+      return { ok: true };
+    });
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    res.json({ ok: true, status: approve ? "approved" : "rejected" });
   });
 
   // Warehouses: the admin lists real storage facilities; farmers book space in them.

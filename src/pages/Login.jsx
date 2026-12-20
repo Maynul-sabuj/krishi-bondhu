@@ -6,6 +6,7 @@ import { Logo } from "../components/Layout";
 import { useLang, LangToggle } from "../i18n";
 import { DISTRICTS } from "../districts";
 import { PhotoBg } from "../components/Photo";
+import LenderApply from "../components/LenderApply";
 
 const DEMO_PHONE = { farmer: "01711000001", buyer: "01811000003", worker: "01611000005", expert: "01511000007", lender: "01911000004", admin: "01999000000" }; // seeded accounts
 const HOME = { farmer: "/app", buyer: "/buyer", worker: "/labour", expert: "/expert", lender: "/lender", admin: "/admin" };
@@ -25,6 +26,7 @@ export default function Login() {
   const [otp, setOtp] = useState(false);
   const [texted, setTexted] = useState(false); // true when the code was sent by SMS, not shown on screen
   const [signup, setSignup] = useState(false);
+  const [applying, setApplying] = useState(false); // lender application screen
   const inp = "mt-1 w-full rounded-xl border border-slate-300 p-2.5";
   const nav = useNavigate();
   const [live, setLive] = useState(false); // true when the backend answers
@@ -68,6 +70,7 @@ export default function Login() {
       setBusy(false);
     }
   };
+  if (applying) return <LenderApply onBack={() => { setApplying(false); setSignup(false); setOtp(false); }} />;
   return (
     <div className="hero-sky relative min-h-screen overflow-hidden">
       <PhotoBg name="sack" sceneClass="h-[300px]" overlay="bg-leaf-900/45" />
@@ -103,6 +106,7 @@ export default function Login() {
           {signup && otp && <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1" /> {t("আমি শর্তাবলী মেনে নিচ্ছি। আমার তথ্য আমার সম্মতি ছাড়া কারো সাথে শেয়ার হবে না।", "I accept the terms. My data is never shared without my consent.")}</label>}
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
           <button disabled={busy} className="btn-primary w-full">{otp ? (signup ? t("অ্যাকাউন্ট খুলুন", "Create account") : t("প্রবেশ করুন", "Enter")) : t("OTP পাঠান", "Send OTP")}</button>
+          {live && <p className="text-center text-sm">{t("ঋণদাতা প্রতিষ্ঠান (MFI)?", "A lender (MFI)?")} <button type="button" onClick={() => setApplying(true)} className="font-semibold text-leaf-700 underline">{t("এখানে আবেদন করুন", "Apply here")}</button></p>}
           <p className="text-center text-xs text-slate-500">{t("স্মার্টফোন নেই? নিকটস্থ ইউনিয়ন ডিজিটাল সেন্টারে এজেন্টের মাধ্যমে নিবন্ধন করুন।", "No smartphone? Register through an agent at your nearest Union Digital Centre.")}</p>
         </form>
       </div>
