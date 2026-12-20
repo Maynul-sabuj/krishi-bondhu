@@ -88,6 +88,46 @@ export default function Assistant() {
   const fileRef = useRef();
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, typing]);
 
+  // Voice input: the browser's own speech recognition (Bangla or English), nothing is uploaded except by the browser vendor.
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  const rec = useRef(null);
+  const toggleVoice = () => {
+    if (listening) { rec.current?.stop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return setVoiceNote(t("এই ব্রাউজারে ভয়েস চলে না। Chrome বা Edge ব্যবহার করুন।", "Voice does not work in this browser. Use Chrome or Edge."));
+    setVoiceNote("");
+    const r = new SR();
+    r.lang = lang === "bn" ? "bn-BD" : "en-US";
+    r.interimResults = true;
+    r.continuous = false;
+    let finalText = "";
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      setInput((finalText + interim).trim());
+    };
+    r.onerror = (e) => {
+      const msg = e.error === "not-allowed" || e.error === "service-not-allowed" ? t("মাইক্রোফোনের অনুমতি দিন (ঠিকানার পাশের তালা চিহ্নে ক্লিক করুন)।", "Allow the microphone (click the lock icon next to the address).")
+        : e.error === "no-speech" ? t("কিছু শোনা যায়নি। আবার চেষ্টা করুন।", "I did not hear anything. Try again.")
+        : e.error === "network" ? t("ভয়েসের জন্য ইন্টারনেট লাগে।", "Voice needs an internet connection.")
+        : e.error === "aborted" ? "" : t("ভয়েস কাজ করেনি। লিখে প্রশ্ন করুন।", "Voice did not work. Type your question instead.");
+      setVoiceNote(msg);
+    };
+    r.onend = () => {
+      setListening(false);
+      rec.current = null;
+      const said = finalText.trim();
+      if (said) ask(said); // a finished sentence goes straight to the assistant
+    };
+    rec.current = r;
+    try { r.start(); setListening(true); } catch { setListening(false); }
+  };
+  useEffect(() => () => rec.current?.abort(), []);
+
   const reply = (msg, delay = 900) => { setTyping(true); setTimeout(() => { setTyping(false); setMsgs((m) => [...m, msg]); }, delay); };
 
   const live = Boolean(liveUser("farmer"));
@@ -198,11 +238,12 @@ export default function Assistant() {
         <div className="flex gap-2 overflow-x-auto border-t bg-white px-3 pt-3">
           {chips.map((q) => <button key={q[1]} onClick={() => ask(t(q))} className="chip shrink-0 bg-leaf-50 px-3 py-1.5 text-sm text-leaf-700 ring-1 ring-leaf-100 hover:bg-leaf-100">{t(q)}</button>)}
         </div>
+        {voiceNote && <div role="status" className="bg-amber-50 px-4 py-2 text-xs text-amber-800">{voiceNote}</div>}
         <form className="flex items-center gap-2 bg-white p-3" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
           <button type="button" onClick={() => setShowSamples(!showSamples)} className={`rounded-full p-2 hover:bg-slate-100 ${showSamples ? "bg-leaf-100 text-leaf-700" : "text-slate-500"}`} aria-label={t("ছবি পাঠান", "Send a photo")}><Camera size={20} /></button>
-          <button type="button" className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Voice"><Mic size={20} /></button>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("এখানে প্রশ্ন লিখুন…", "Type your question…")} className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2.5" />
+          <button type="button" onClick={toggleVoice} className={`relative rounded-full p-2 ${listening ? "bg-red-500 text-white" : "text-slate-500 hover:bg-slate-100"}`} aria-label={listening ? t("থামুন", "Stop") : t("বলে প্রশ্ন করুন", "Speak your question")} aria-pressed={listening}>{listening && <span className="absolute inset-0 animate-ping rounded-full bg-red-400 opacity-60" />}<Mic size={20} className="relative" /></button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? t("শুনছি… বলুন", "Listening… speak now") : t("এখানে প্রশ্ন লিখুন…", "Type your question…")} className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2.5" />
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf-600 text-white hover:bg-leaf-700" aria-label="Send"><Send size={18} /></button>
         </form>
       </div>

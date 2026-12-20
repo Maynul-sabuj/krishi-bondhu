@@ -26,7 +26,7 @@ A বাংলা / English switch sits in the header of every screen. The choic
 | `#/app/credit` | Credit score with factor explanation, matched loan offers, apply flow |
 | `#/app/impact` | SDG 2.3 indicators, revenue model, architecture, go-to-market |
 | `#/app/market` (sell form) | Shows a fair price and a 7-day price outlook, both calculated from the real prices people post and pay on the platform (outlook needs 5+ days of prices from 2+ people) |
-| `#/app/doctor` | Crop doctor and AI assistant in one chat: send a leaf photo for a diagnosis and treatment, or ask a question (photo diagnosis uses the AI when `ANTHROPIC_API_KEY` is set, otherwise samples) |
+| `#/app/doctor` | Crop doctor and AI assistant in one chat (tap the mic to ask by voice in Bangla or English, Chrome/Edge/Android Chrome): send a leaf photo for a diagnosis and treatment, or ask a question (photo diagnosis uses the AI when `ANTHROPIC_API_KEY` is set, otherwise samples) |
 | `#/app/auctions` | Live crop auctions with countdown, and a form to start an auction |
 | `#/app/auctions/101` | Auction detail: place a bid, bid history |
 | `#/app/warehouse` | Book dry or cold storage space near you |
